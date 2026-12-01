@@ -96,7 +96,7 @@ jobs:
     # 正式标签按这组提交重新运行真实连接验收，Desktop 的 Core gitlink 必须匹配。
     uses: ./.github/workflows/connected.yml
     with:
-      desktop_ref: 80b4ce083645902ef1462485f95b477d9beea2cf
+      desktop_ref: 5bc89bae90ebe722d60da2bcf1dc27eab5ef52c0
       core_ref: 49fb883c9f09fd75eb3eb5d40f84c2d2277ff5c0
 
   release:

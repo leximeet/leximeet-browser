@@ -13,7 +13,7 @@ test("底部词的长词卡按实际高度放置，明暗主题的采集按钮�
     "A thoughtful reader reviews useful words and remembers each context ".repeat(8) +
     "resilient.";
   const server = await readingServer(
-    `<!doctype html><meta charset="utf-8"><title>Bottom word card</title><style>body{margin:40px;font:22px/1.8 Georgia}p{position:absolute;left:60px;right:60px;bottom:20px;margin:0}</style><p>${sentence}</p>`,
+    `<!doctype html><meta charset="utf-8"><title>Bottom word card</title><style>body{margin:40px;font:22px/1.8 Georgia}p{position:absolute;left:60px;right:60px;bottom:20px;margin:0}</style><p>Previous line<br>${sentence.replace("resilient.", "resi<span hidden><br></span>lient.")}</p>`,
   );
   try {
     const page = await extension.context.newPage();
@@ -26,6 +26,7 @@ test("底部词的长词卡按实际高度放置，明暗主题的采集按钮�
     await page.mouse.move(point.x, point.y);
     const card = page.locator("leximeet-page-ui .card");
     await expect(card).toBeVisible();
+    await expect(card.locator(".sentence")).toHaveText(sentence);
     await expect(card.locator(".meaning")).not.toHaveAttribute("aria-busy", "true");
     await page.screenshot({ path: info.outputPath("bottom-card-light.png") });
     const position = await card.evaluate((node) => {

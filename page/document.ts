@@ -9,28 +9,38 @@ const excluded =
 const blockSelector =
   "p,li,h1,h2,h3,h4,h5,h6,blockquote,td,th,figcaption,article,section,div";
 
+// 两个入口都把可见的 br 当作换行；行内标签之间仍按原文拼接。
+function readableNodes(root: Element) {
+  return root.ownerDocument.createTreeWalker(
+    root,
+    NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
+    {
+      acceptNode(node) {
+        const element = node instanceof Element ? node : node.parentElement!;
+        if (node instanceof Element) {
+          if (element.matches(excluded) || getComputedStyle(element).display === "none")
+            return NodeFilter.FILTER_REJECT;
+          if (element.localName !== "br") return NodeFilter.FILTER_SKIP;
+        } else if (!node.nodeValue?.length) return NodeFilter.FILTER_REJECT;
+        return getComputedStyle(element).visibility === "hidden"
+          ? NodeFilter.FILTER_REJECT
+          : NodeFilter.FILTER_ACCEPT;
+      },
+    },
+  );
+}
+
 // 正文节点只读。按块建立 UTF-16 偏移映射，允许单词跨越正文内的 em/span。
 export function readDocument(document: Document) {
   const groups = new Map<Element, Block>();
   let visited = 0,
     characters = 0,
     partial = false;
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
-    acceptNode(node) {
-      const parent = node.parentElement;
-      // 纯空白 Text 仍决定单词边界和原句偏移。去掉 span 间的空格会把
-      // Resilient SYSTEM 拼成一个 token，再被真实 Range 校验整项丢弃。
-      if (!parent || parent.closest(excluded) || !node.textContent?.length)
-        return NodeFilter.FILTER_REJECT;
-      const style = getComputedStyle(parent);
-      return style.display === "none" || style.visibility === "hidden"
-        ? NodeFilter.FILTER_REJECT
-        : NodeFilter.FILTER_ACCEPT;
-    },
-  });
+  const walker = readableNodes(document.body);
   while (walker.nextNode()) {
-    const node = walker.currentNode as Text;
-    if (++visited > 20000 || characters + node.length > 250000) {
+    const node = walker.currentNode;
+    const value = node instanceof Text ? node.data : "\n";
+    if (++visited > 20000 || characters + value.length > 250000) {
       partial = true;
       break;
     }
@@ -42,9 +52,9 @@ export function readDocument(document: Document) {
       groups.set(block, group);
     }
     const start = group.text.length;
-    group.text += node.data;
-    characters += node.length;
-    group.parts.push({ node, start, end: group.text.length });
+    group.text += value;
+    characters += value.length;
+    if (node instanceof Text) group.parts.push({ node, start, end: group.text.length });
   }
   const occurrences: LocatedOccurrence[] = [];
   let tokens = 0;
@@ -114,35 +124,28 @@ export function wordAtPoint(
     return;
   const root =
     parent.closest("p,li,h1,h2,h3,h4,h5,h6,blockquote,td,th,figcaption") || parent;
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-    acceptNode(n) {
-      const el = n.parentElement;
-      if (!el || el.closest(excluded)) return NodeFilter.FILTER_REJECT;
-      const style = getComputedStyle(el);
-      return style.display === "none" || style.visibility === "hidden"
-        ? NodeFilter.FILTER_REJECT
-        : NodeFilter.FILTER_ACCEPT;
-    },
-  });
+  const walker = readableNodes(root);
   let text = "",
     count = 0,
     focus = -1;
   let parts: (TextPart & { offset: number })[] = [];
   while (walker.nextNode()) {
-    const n = walker.currentNode as Text;
+    const n = walker.currentNode;
+    const value = n instanceof Text ? n.data : "\n";
     // 超大段落退回指针所在节点的有界上下文，不能为一个点击扫描整篇文章。
-    if (++count > 256 || text.length + n.length > 16000) {
+    if (++count > 256 || text.length + value.length > 16000) {
       focus = -1;
       break;
     }
     if (n === node) focus = text.length + caret.startOffset;
-    parts.push({
-      node: n,
-      start: text.length,
-      end: text.length + n.length,
-      offset: 0,
-    });
-    text += n.data;
+    if (n instanceof Text)
+      parts.push({
+        node: n,
+        start: text.length,
+        end: text.length + value.length,
+        offset: 0,
+      });
+    text += value;
   }
   if (focus < 0) {
     const start = Math.max(0, caret.startOffset - 1900),
