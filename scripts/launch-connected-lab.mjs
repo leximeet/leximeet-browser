@@ -22,8 +22,6 @@ import {
   buildConnectedProjects,
   runtimeEnvironment,
   treeHashes,
-  sourceRevision,
-  CONNECTOR_VERSION,
 } from "./lib/connected-lab-environment.mjs";
 import { startConnectedReadingServer } from "./lib/connected-lab-reading.mjs";
 import { installManualDesktopCommands } from "./lib/connected-lab-terminal.mjs";
@@ -119,6 +117,7 @@ export async function startConnectedLab({
       desktop: checked.desktopVersion,
       contract: checked.contractVersion,
       digest: checked.contractDigest,
+      desktopContract: checked.desktopContract,
     },
     platform: checked.platform,
     ownedRoot,
@@ -155,11 +154,7 @@ export async function startConnectedLab({
     evidence.sourceHashes = sourceHashes;
     evidence.manifestUnchanged = true;
     evidence.productionBytesUnchanged = true;
-    evidence.sourceRevisions = {
-      browser: sourceRevision(browserRoot),
-      desktop: sourceRevision(desktopRoot),
-      core: sourceRevision(path.join(desktopRoot, "core-java")),
-    };
+    evidence.sourceRevisions = checked.sourceRevisions;
     const fingerprint = (file) =>
       createHash("sha256")
         .update(fs.readFileSync(path.join(desktopRoot, file)))
@@ -442,7 +437,7 @@ export async function startConnectedLab({
       desktopPage.on("pageerror", (error) => append("desktop.pageerror", error.message));
       assertDesktopStartActive();
       const runtime = await desktopPage.evaluate(() => window.leximeet.runtime());
-      // 先保留实际观察值；旧协议被拒时也能明确看到 observed rc.4。
+      // 记录已启动桌面的实测协议，并与它自己的已校验快照核对。
       evidence.desktopRuntime = {
         profile: runtime.profile,
         coreConnected: runtime.coreConnected,
@@ -454,8 +449,8 @@ export async function startConnectedLab({
         runtime.profile !== (headless ? "test" : "demo")
       )
         throw new Error("Desktop 未使用本轮隔离资料");
-      if (runtime.connectorProtocolVersion !== `lmcp/${CONNECTOR_VERSION}`)
-        throw new Error("Desktop 实际运行协议不是 rc.6；请等待桌面端候选更新后重新构建");
+      if (runtime.connectorProtocolVersion !== `lmcp/${checked.desktopContract.version}`)
+        throw new Error("Desktop 实际运行的 LMCP 版本与其已校验快照不符");
       // Core 就绪与两端启动后的最后核验合用原 60 秒截止时间。
       desktopReadinessDeadline = Date.now() + 60000;
       await waitDesktopUiReady();

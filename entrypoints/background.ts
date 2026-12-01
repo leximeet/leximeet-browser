@@ -73,9 +73,11 @@ export default defineBackground(() => {
     ),
   });
   const { library: localLibrary, lexicon } = services;
-  const connection = new DesktopConnection({
+  const connection: DesktopConnection = new DesktopConnection({
     store: new IndexedConnectionStore(),
     library: browserLibrary,
+    // 原生端口意外关闭时立即查证一次。只有原桌面的明确断开回执才能恢复独立资料。
+    onSessionLost: () => void discovery.poll().catch(() => {}),
     changed: () => {
       void browser.runtime
         .sendMessage({ channel: "leximeet-connection-changed" })
@@ -1481,7 +1483,8 @@ export default defineBackground(() => {
     // 控制状态必须在配对/断开期间可读；业务读取、采集仍走下面的归属闸门。
     // 切换期间只返回脱敏控制视图，避免心跳与投影清理竞争正在切换的资料。
     if (action === "connection-state") {
-      if (!ownerSwitching) await refreshConnection();
+      // 状态页先显示已知归属。心跳可能等待原生端口超时，业务读取仍单独校验租约。
+      if (!ownerSwitching) void refreshConnection().catch(() => {});
       return { ...(await connection.view()), ownerReady: !ownerSwitching };
     }
     const confirmationOnly =

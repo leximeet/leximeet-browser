@@ -137,6 +137,7 @@ export class DesktopConnection {
     library: IndependentOwnership;
     createClient?: (onDisconnect: (error: LmcpError) => void) => LmcpClient;
     changed?: () => void | Promise<void>;
+    onSessionLost?: () => void;
   };
   constructor(options: DesktopConnection["options"]) {
     this.options = options;
@@ -256,9 +257,12 @@ export class DesktopConnection {
   private makeClient() {
     const epoch = this.epoch;
     let client: LmcpClient;
-    const disconnected = () => {
+    const disconnected = (error: LmcpError) => {
       if (epoch !== this.epoch || this.client !== client || !this.connectedMode) return;
+      const lostPort =
+        this.status === "connected" && error.code === "DISCONNECTED" && error.retryable;
       this.unavailable("桌面暂时不可用；采集暂停，独立资料仍封存。");
+      if (lostPort) this.options.onSessionLost?.();
     };
     client =
       this.options.createClient?.(disconnected) ??

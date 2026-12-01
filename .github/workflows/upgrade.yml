@@ -6,6 +6,10 @@ on:
         description: "已发布的前一Browser正式tag；首发可选同格式候选，不用0.x/rc旧模型"
         required: true
         type: string
+      use_release_zip:
+        description: "使用该正式标签已公开的 Chrome ZIP 和 SHA256SUMS 验证升级"
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -42,12 +46,33 @@ jobs:
       - run: npm ci
         working-directory: current
       - run: npm ci
+        if: ${{ !inputs.use_release_zip }}
         working-directory: previous
       - run: npm run build
+        if: ${{ !inputs.use_release_zip }}
         working-directory: previous
         # 旧包按自己锁定的版本构建，两个候选的词典缓存各自独立。
         env:
           LEXIMEET_DICTIONARY_RELEASE_DIR: ${{ runner.temp }}/leximeet-dictionary-previous
+      - name: 校验并解包前一正式 Release 的原样 Chrome 安装包
+        if: inputs.use_release_zip
+        working-directory: previous
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASELINE: ${{ inputs.baseline_ref }}
+        run: |
+          set -euo pipefail
+          [[ "$BASELINE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          zip="leximeet-browser-$BASELINE-chrome.zip"
+          mkdir -p .output/chrome-mv3
+          cd .output
+          gh release download "$BASELINE" -R "$GITHUB_REPOSITORY" -p "$zip" -p SHA256SUMS
+          awk -v file="$zip" '$2 == file { print }' SHA256SUMS > baseline.sha256
+          test "$(wc -l < baseline.sha256)" -eq 1
+          shasum -a 256 -c baseline.sha256
+          cp baseline.sha256 "$LEXIMEET_TEST_OUTPUT/previous-chrome.sha256"
+          unzip -q "$zip" -d chrome-mv3
+          node -e 'if (require("./chrome-mv3/manifest.json").version !== process.env.BASELINE) throw Error("旧包版本与标签不符")'
       - run: npm run build && npm run verify:manifest
         working-directory: current
       - run: npx playwright install chromium

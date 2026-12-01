@@ -381,6 +381,7 @@ test("原生窗口：管理页真正收起侧栏，各入口/刷新一致，阅�
       .toBe(0);
     await expect(ball).toBeVisible();
     // 右键只打开真实阅读侧栏；管理仍由侧栏显式进入，并关闭原生面板。
+    await expect(ball).toHaveAttribute("aria-label", /右键打开侧栏$/);
     await ball.click({ button: "right" });
     const ballPanel = await nativePanel(session.context);
     await expect(

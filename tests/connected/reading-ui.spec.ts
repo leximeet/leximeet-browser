@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { readingServer } from "../helpers/extension.cjs";
 import { captureReadingWorkspace } from "../helpers/reading-workspace";
 import type { ConnectedLabSession } from "../../scripts/launch-connected-lab.mjs";
+import { expectedDesktopDictionary } from "./capture-scenarios.mjs";
 import {
   activeTabUrl,
   addWord,
@@ -300,12 +301,19 @@ test("真实连接遇见按词归并：Node重复/The大小写一行，同句重
         .first()
         .click();
       const publicCard = panel.locator("details.dictionary-quiz").first();
-      await expect(panel.locator('[aria-label="汉字近似读音"]').first()).toBeVisible();
-      await publicCard.locator("summary").click();
-      await publicCard.locator(".quiz-options button").first().click();
-      await expect(publicCard.getByRole("status")).toBeVisible();
-      await panel.screenshot({ path: info.outputPath("connected-dictionary-005.png") });
-      await publicCard.locator("summary").click();
+      const hint = panel.locator('[aria-label="汉字近似读音"]').first();
+      if (expectedDesktopDictionary(lab) === "0.0.3") {
+        await expect(panel.locator(".desktop-card-summary").first()).toHaveText(/\S/);
+        await expect(hint).toHaveCount(0);
+        await expect(publicCard).toHaveCount(0);
+      } else {
+        await expect(hint).toBeVisible();
+        await publicCard.locator("summary").click();
+        await publicCard.locator(".quiz-options button").first().click();
+        await expect(publicCard.getByRole("status")).toBeVisible();
+        await panel.screenshot({ path: info.outputPath("connected-dictionary-005.png") });
+        await publicCard.locator("summary").click();
+      }
       await panel.screenshot({
         path: info.outputPath("connected-word-list-deduplicated.png"),
       });

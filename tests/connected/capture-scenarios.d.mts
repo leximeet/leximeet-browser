@@ -21,6 +21,7 @@ export interface CaptureScenarioHelpers extends ConnectionUi {
   facts: typeof facts;
 }
 export function captureRows(lab: ConnectedLabSession): CaptureRow[];
+export function expectedDesktopDictionary(lab: ConnectedLabSession): "0.0.3" | "0.0.5";
 export function registerCaptureScenarios(
   runner: typeof test,
   assertions: typeof expect,

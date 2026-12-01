@@ -4,6 +4,32 @@ import { EventEmitter } from "node:events";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { startConnectedCliWorker } from "../scripts/lib/connected-lab-cli.mjs";
+import { expectedDesktopContract } from "../scripts/lib/lab-desktop-contract.mjs";
+
+test("联调按正式旧桌面的固定源码核对运行快照，其他组合须匹配当前快照", () => {
+  const current = {
+    version: "1.1.0",
+    digest: "6c554c9975b1413dfc0a68f8abfac7ae57b745bd7071d639dd9d332eec5f8006",
+  };
+  const desktop = { sha: "ce3b042ec7ccbed124cda53cb1addf7eef8ed342", dirty: false };
+  const core = { sha: "36f13f947021301c8fe6889a9245c15a7281a294", dirty: false };
+  assert.deepEqual(expectedDesktopContract(current, { desktop, core }), {
+    version: "1.0.0",
+    digest: "61a44cc2f7f73fef81b007c844e1f2fa4deb955bf21a69236ee7b4f713808c49",
+  });
+  assert.deepEqual(
+    expectedDesktopContract(current, { desktop: { ...desktop, dirty: true }, core }),
+    current,
+  );
+  assert.deepEqual(
+    expectedDesktopContract(current, { desktop, core: { ...core, sha: null } }),
+    current,
+  );
+  const prerelease = { ...current, version: "1.1.0-rc.1" };
+  assert.deepEqual(expectedDesktopContract(prerelease, { desktop, core }), prerelease);
+  const otherDigest = { ...current, digest: "0".repeat(64) };
+  assert.deepEqual(expectedDesktopContract(otherDigest, { desktop, core }), otherDigest);
+});
 
 test("程序式联调驱动只加载浏览器库，不引入另一份测试运行器", async () => {
   const entry = new URL("../scripts/launch-connected-lab.mjs", import.meta.url).href;
