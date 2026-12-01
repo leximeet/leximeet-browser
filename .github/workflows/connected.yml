@@ -24,6 +24,9 @@ jobs:
   connected:
     runs-on: macos-15
     timeout-minutes: 30
+    env:
+      # 已发布的旧桌面用 LMCP 1.0.0 快照，正式标签仍走同一冻结组合的 Desktop 驱动。
+      PUBLIC_DESKTOP_110: ${{ github.event_name == 'workflow_dispatch' && inputs.desktop_ref == 'ce3b042ec7ccbed124cda53cb1addf7eef8ed342' && inputs.core_ref == '36f13f947021301c8fe6889a9245c15a7281a294' }}
     steps:
       - name: 设置本轮临时公开词包和报告目录
         run: |
@@ -88,7 +91,25 @@ jobs:
         working-directory: workspace/leximeet-desktop
       # 调用已有driver，生产字节、真实SIDE_PANEL、焦点与清理断言不在YAML重写。
       - run: npm run test:connected
+        if: env.PUBLIC_DESKTOP_110 != 'true'
         working-directory: workspace/leximeet-desktop
+      - name: 公开 Desktop 1.1.0 和当前 Browser 按各自的清单运行同一套九场真实连接
+        if: env.PUBLIC_DESKTOP_110 == 'true'
+        working-directory: workspace/plugin/leximeet-browser
+        run: |
+          npm --prefix ../../leximeet-desktop run verify:lmcp:contract
+          npm run verify:connector
+          npm run verify:manifest
+          cp .output/SHA256SUMS "$LEXIMEET_TEST_OUTPUT/before.sha256"
+          npm run test:connected
+          (cd .output && shasum -a 256 -c "$LEXIMEET_TEST_OUTPUT/before.sha256")
+          test -z "$(git status --porcelain --untracked-files=all -- tests/connected playwright.connected.config.ts scripts)"
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const { stats } = JSON.parse(fs.readFileSync(process.env.LEXIMEET_TEST_OUTPUT + '/connected/results.json', 'utf8'));
+          if (stats.expected !== 9 || stats.unexpected !== 0 || stats.skipped !== 0 || stats.flaky !== 0)
+            throw new Error('与公开桌面连接的九场验收必须全部一次通过');
+          JS
       - name: 确认连接测试没有改变被测生产包
         run: npm run verify:store-packages
         working-directory: workspace/plugin/leximeet-browser
