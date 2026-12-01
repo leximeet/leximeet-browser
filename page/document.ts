@@ -32,6 +32,14 @@ function readableNodes(root: Element) {
 
 // 正文节点只读。按块建立 UTF-16 偏移映射，允许单词跨越正文内的 em/span。
 export function readDocument(document: Document) {
+  // TreeWalker 不会过滤自己的根；整页编辑器必须在读取正文前退出。
+  if (document.body.closest(excluded))
+    return {
+      occurrences: [] as LocatedOccurrence[],
+      partial: false,
+      visited: 0,
+      characters: 0,
+    };
   const groups = new Map<Element, Block>();
   let visited = 0,
     characters = 0,

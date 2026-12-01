@@ -166,6 +166,15 @@ async function dragWord(lab, locator, expect, surface) {
     /已将.+加入单词本/,
   );
 }
+export function expectedDesktopDictionary(lab) {
+  // 只有正式 Desktop 1.1.0 及其固定 Core 使用旧词包；候选仍须逐项验证 0.0.5。
+  const revisions = lab.evidence?.sourceRevisions;
+  return revisions?.desktop?.sha === "ce3b042ec7ccbed124cda53cb1addf7eef8ed342" &&
+    revisions?.core?.sha === "36f13f947021301c8fe6889a9245c15a7281a294"
+    ? "0.0.3"
+    : "0.0.5";
+}
+
 function assertRow(row, lab, expect) {
   expect(row.sourceKind).toBe("web");
   expect(row.sourceUrl).toBe(lab.reading.url());
@@ -182,7 +191,7 @@ function assertRow(row, lab, expect) {
     );
   if (row.wordRef.kind === "dictionary") {
     expect(row.wordRef).toMatchObject({
-      release: "0.0.5",
+      release: expectedDesktopDictionary(lab),
       entrySchema: "leximeet.entry.v2",
     });
     expect(row.wordRef.entryId).toMatch(/^[a-f0-9-]{36}$/);

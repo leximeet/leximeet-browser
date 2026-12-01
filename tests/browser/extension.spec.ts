@@ -156,8 +156,16 @@ test("DOM 组件层（源码注入）：跨内联词项、UTF-16、编辑区排�
       sentenceStart: x.sentenceStart,
     }));
     (CSS as any).highlights.delete("leximeet-test");
-    return { before, after, words };
+    document.body.contentEditable = "true";
+    const editableBody = (window as any).testReadDocument(document);
+    document.body.removeAttribute("contenteditable");
+    document.documentElement.setAttribute("role", "textbox");
+    const editorAncestor = (window as any).testReadDocument(document);
+    document.documentElement.removeAttribute("role");
+    return { before, after, words, editableBody, editorAncestor };
   });
+  for (const scan of [result.editableBody, result.editorAncestor])
+    expect(scan).toEqual({ occurrences: [], partial: false, visited: 0, characters: 0 });
   expect(result.before).toEqual(result.after);
   expect(result.words.filter((x: any) => x.surface === "book")).toHaveLength(2);
   expect(result.words.find((x: any) => x.surface === "book")?.start).toBe(13);
