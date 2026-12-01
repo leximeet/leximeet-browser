@@ -255,10 +255,11 @@ class ModelClient {
     this.disconnected(new LmcpError("DISCONNECTED", "closed"));
   }
   lose() {
-    this.close();
+    this.connected = false;
+    this.disconnected(new LmcpError("DISCONNECTED", "port lost", { retryable: true }));
   }
 }
-function setup(saved?: ConnectionRecord) {
+function setup(saved?: ConnectionRecord, onSessionLost?: () => void) {
   const store = new MemoryStore(),
     library = new Ownership(),
     clients: ModelClient[] = [];
@@ -274,6 +275,7 @@ function setup(saved?: ConnectionRecord) {
     store,
     library,
     createClient: factory,
+    onSessionLost,
   });
   return {
     store,
@@ -343,10 +345,16 @@ test("成功连接保存归属，后台重启重新封存并恢复同一 owner",
   assert.equal(restarted.clients[0]!.calls[0]!.method, "resume");
 });
 test("断线保持桌面归属和封存，不自动写 A或恢复独立", async () => {
-  const s = setup();
+  let checks = 0;
+  const s = setup(undefined, () => checks++);
   await s.connection.connect(invitation());
   const original = copy(s.library.data);
+  const control = await s.connection.createControlClient();
+  control.close();
+  assert.equal(checks, 0);
   s.clients[0]!.lose();
+  s.clients[0]!.lose();
+  assert.equal(checks, 1);
   assert.equal((await s.connection.view()).status, "reconnecting");
   assert.equal((await s.connection.view()).mode, "desktop");
   assert.equal(s.library.frozen, true);
@@ -357,13 +365,17 @@ test("断线保持桌面归属和封存，不自动写 A或恢复独立", async 
   await assert.rejects(s.connection.capture(capture(), s.connection.ticket()));
   assert.deepEqual(s.library.data, original);
   assert.equal(s.library.resumeCount, 0);
+  assert.equal(checks, 1);
 });
 test("明确离线断开允许恢复 A，记录未确认但保留配对凭据", async () => {
-  const s = setup();
+  let checks = 0;
+  const s = setup(undefined, () => checks++);
   await s.connection.connect(invitation());
   s.clients[0]!.confirmDisconnect = false;
   const original = copy(s.library.data);
   await s.connection.disconnect();
+  s.clients[0]!.lose();
+  assert.equal(checks, 0);
   const view = await s.connection.view();
   assert.equal(view.mode, "independent");
   assert.equal(view.status, "independent");

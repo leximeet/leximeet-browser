@@ -148,8 +148,21 @@ export function createConnectionUi(expect) {
     await expect(desktop.locator(".connection-device .connection-online")).toHaveText(
       "连接成功",
     );
-    await confirm.getByRole("button", { name: "关闭窗口", exact: true }).click();
+    const closeButton = confirm.getByRole("button", { name: "关闭窗口", exact: true });
+    await expect(closeButton).toBeVisible();
+    await Promise.all([
+      popup.waitForEvent("close"),
+      closeButton.click().catch((error) => {
+        // window.close() 可能先于 Chromium 的鼠标回执；仍须观察真实弹窗关闭和主窗口的配对状态。
+        if (
+          !popup.isClosed() ||
+          !String(error).includes("Target page, context or browser has been closed")
+        )
+          throw error;
+      }),
+    ]);
     const view = await connection(lab.workspace);
+    expect(view).toMatchObject({ mode: "desktop", status: "connected" });
     for (const key of ["credential", "sessionToken", "pairingSecret", "invitationToken"])
       expect(view).not.toHaveProperty(key);
     lab.evidence.actualInvitation = {
