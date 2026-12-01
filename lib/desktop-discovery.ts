@@ -66,6 +66,7 @@ type Ports = {
   connection(): Promise<ConnectionView>;
   confirm(invitation: PendingPair): Promise<void>;
   desktopDisconnected(status: ConnectionStatus): Promise<void>;
+  resumePaired?(): Promise<void>;
   notify(displayName: string): Promise<DiscoveryView["notification"]>;
   showConfirmation(): Promise<void>;
   changed(): void;
@@ -133,6 +134,15 @@ export class DesktopDiscovery {
     if (connection.mode === "desktop" && value.connectionState === "disconnected") {
       await this.suppress();
       await this.ports.desktopDisconnected(value);
+    }
+    if (
+      value.connectionState === "connected" &&
+      connection.mode === "desktop" &&
+      connection.status === "reconnecting" &&
+      !connection.disconnectUnconfirmed
+    ) {
+      // 控制通道已核实原桌面与凭据；短暂掉线可恢复业务会话，独立用户仍需亲自确认连接。
+      await this.ports.resumePaired?.().catch(() => {});
     }
     const key = `${value.desktopInstanceId}:${this.memory.generation}`;
     if (

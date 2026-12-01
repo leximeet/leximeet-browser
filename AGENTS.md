@@ -5,7 +5,7 @@
 - 主线main；未经用户明确授权禁止push、PR、tag、商店或Release。只提交本轮文件；每轮更新CHANGELOG并使用中文提交说明。本地提交备忘使用ignored的git-commit-message.txt或仓外目录，不进入公开仓库。
 - 1.0独立学习或Desktop阅读采集；连接确认后A封存，C写B，可信明确断开恢复A；失联/撤权停写，不导入/合并、不伪造账号或云同步。
 - 协议源为lib/connector/contracts；版本、摘要、规范原字节必须核对。19方法不擅自扩权。跨端只用Desktop WordRef；异步检查owner/workspace/generation与租约。
-- Dictionary0.0.3内置Lite，增量Core，Full仅Desktop；词包/个人事实分离，半包不生效。0.x/rc测试库不转换，未知格式拒绝保留；当前格式事务/重开/封存恢复可靠。
+- Dictionary 0.0.5 内置 Lite，增量Core，Full仅Desktop；词包/个人事实分离，半包不生效。0.x/rc测试库不转换，未知格式拒绝保留；当前格式事务/重开/封存恢复可靠。
 - 七API权限及HTTP/HTTPS主frame默认入口；用户主动阅读/采集才读正文。无downloads、任意文件、反向网页能力声明或假微软服务。
 - 默认采集7天去重、规则脱敏xxx、单句500UTF-16；连接使用Desktop政策。未知写回执沿原ID，不改投A。
 - 格式npm run format/format:check，冻结规范与共享向量不格式化。类型/单元/完整独立UI用verify；连接另运行test:connected，持久化变更另跑真实包替换。

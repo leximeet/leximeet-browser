@@ -1,11 +1,11 @@
 {
-  "contractVersion": "1.0.0",
-  "contractDigest": "61a44cc2f7f73fef81b007c844e1f2fa4deb955bf21a69236ee7b4f713808c49",
-  "sourceCommit": "4be4280fadf90747baee1d2c2161d5c1d4f79b05",
+  "contractVersion": "1.1.0",
+  "contractDigest": "6c554c9975b1413dfc0a68f8abfac7ae57b745bd7071d639dd9d332eec5f8006",
+  "sourceCommit": "88f1aa9ca520b82239bec66de8b4ec04c36b24c0",
   "files": [
     {
       "path": "contract.json",
-      "sha256": "443172631e15d2d1a6f40d37e0bcd305640ace4ac6e8dc1cfb51c3e33ec22937"
+      "sha256": "01affe8e397ab8412a771895e946b89538ceaa08c57225be3da6be4793d8a9db"
     },
     {
       "path": "docs/extensions/browser.md",
@@ -29,7 +29,7 @@
     },
     {
       "path": "docs/接口规范.md",
-      "sha256": "9010f58a8890d31596c1ab546857b054359cc6d5067fc6f3673700f08b52dd7d"
+      "sha256": "f05c416b9d3889e4ec3d938926e5e1e114348ca4f440c63224e48afbaba16da9"
     },
     {
       "path": "docs/架构与接入.md",
@@ -65,11 +65,11 @@
     },
     {
       "path": "schemas/desktop-api.v1.schema.json",
-      "sha256": "736a1b4a183f894b92d4e007c49e8d78f18513b8697a16d88e93e715561cc1bf"
+      "sha256": "5658ca40331bbbeae97a513bb8a47b50be650808f5891f96741f55bfdae18fb5"
     },
     {
       "path": "schemas/dictionary-entry.v2.schema.json",
-      "sha256": "cb6704a83588ceaa6e16e63ff1936bc0d3ae3137572ba623e13e81cc9ae339d1"
+      "sha256": "a3aa75ebc7cdc561a9c3d1b37962c26d4162ac7607e022209e337c28236afc1c"
     },
     {
       "path": "schemas/reading-domain.v1.schema.json",
@@ -77,11 +77,11 @@
     },
     {
       "path": "contract-manifest.json",
-      "sha256": "209d601e8678b06d06cdb71c2c9918a593cf255e0e8c4d7bfce0142528c1bb64"
+      "sha256": "11af6df1b75f59384e03377b0dc985c9ced437d3583f3f968c2acb0213959b87"
     },
     {
       "path": "fixtures/contracts.json",
-      "sha256": "fa3da3bc776f21220e09a22fe7325a8610e4f88902840d816e901c77c35b7df3"
+      "sha256": "783a12fd700050a3e43c07f067fed912fb234ab006eeb337cbe247b697d25621"
     }
   ]
 }

@@ -1,19 +1,19 @@
 import type { CoreEntry, CatalogMember } from "./lexicon.ts";
 
 export const TEXT_RELEASE_HASH =
-  "8c9392ddf92c3bf3b0f471075b55c5042826a08129c4aa1efbbe9cd922926317";
+  "c69eb80f44e8d8b00710cce3ac4de26d3eaf79cd2a2f6c92d63d06cc53402505";
 export const CORE_DELTA = {
   file: "entries-core-delta.jsonl.zst",
-  bytes: 50843911,
-  sha256: "274efc2428571b4a770c770e2f2fe4844e4ce75259d89ecbfc5b19b135c8047a",
+  bytes: 58203554,
+  sha256: "a70c55ec69eebd0ca76cb80d9e3121b11184b1a775952459cb6855730d0474af",
   count: 91485,
 };
-export const CORE_PACKAGE = `0.0.3/core-text/${TEXT_RELEASE_HASH}`;
+export const CORE_PACKAGE = `0.0.5/core-text/${TEXT_RELEASE_HASH}`;
 export type TextEdition = "lite-text" | "core-text";
 export type DictionaryState = {
   active: TextEdition;
   coreInstalled: boolean;
-  version: "0.0.3";
+  version: "0.0.5";
   releaseHash: string;
 };
 type Form = { packageId: string; key: string; entryId: string; text: string };
@@ -92,7 +92,7 @@ export class DictionaryCache {
     return {
       active: active === "core-text" && ready === 117902 ? "core-text" : "lite-text",
       coreInstalled: ready === 117902,
-      version: "0.0.3",
+      version: "0.0.5",
       releaseHash: TEXT_RELEASE_HASH,
     };
   }

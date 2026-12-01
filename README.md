@@ -21,7 +21,7 @@
 
 词遇浏览器插件是一款 Chromium MV3 扩展。独立使用时，可以管理单词和笔记、设置学习规划并练习；连接 Desktop 后，可以在网页查看桌面词卡，采集的内容直接存入桌面端。原有独立资料会封存，明确断开连接后即可恢复。
 
-当前源码版本为 **1.0.2**。支持独立学习和本机桌面连接；账号与云同步列入后续路线。发布物、目标平台与验收范围以对应版本的发行说明为准。[测试与验收](docs/测试与验收.md)
+当前源码版本为 **1.1.0**。支持独立学习和本机桌面连接；账号与云同步列入后续路线。发布物、目标平台与验收范围以对应版本的发行说明为准。[测试与验收](docs/测试与验收.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/usage-reading-workspace-dark.png">
@@ -37,6 +37,8 @@
 | Lite内置，Core增量可选         | 同范围各练法独立进度、草稿可恢复、随时重开 | 连接不上传/合并独立库，失联停写 |
 
 源码与协作：[GitHub](https://github.com/leximeet/leximeet-browser) · [Gitee](https://gitee.com/leximeet/leximeet-browser)。两个平台平级；下载时请核对对应版本的发行说明与校验文件。
+
+**1.1.0 源码更新。** 浏览器两种运行模式都支持近似读音与词条自测，独立练习支持词库真题计分。 [使用与设计说明](docs/词条读音与题库.md)
 
 ## 快速开始
 
@@ -107,7 +109,7 @@ npm run verify:store-packages # 核验两份 ZIP 和同一生产字节
 
 ## 许可与致谢
 
-代码采用[AGPL-3.0-only](LICENSE)。内置 Dictionary 0.0.3 Lite Text（26,417 词），安装 Core 增量后共 117,902 词；公共数据遵守包内各自许可，不含离线音频。默认有道发音只发送公开词头，也可设置自定义的公开 HTTPS 发音；微软 Provider 尚未接入。
+代码采用[AGPL-3.0-only](LICENSE)。内置 Dictionary 0.0.5 Lite Text（26,417 词），安装 Core 增量后共 117,902 词；公共数据遵守包内各自许可，不含离线音频。默认有道发音只发送公开词头，也可设置自定义的公开 HTTPS 发音；微软 Provider 尚未接入。
 
 感谢 LexiMeet Dictionary 及其数据来源、Tabler、Vue、WXT、fzstd、Playwright 和 FSRS 作者，也感谢 Read Frog、AIPex、Chrome Extensions Samples、Aictionary 和 qwerty-learner 提供的参考。完整声明见[第三方与许可](docs/第三方与许可.md)。
 

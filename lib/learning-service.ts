@@ -1,6 +1,7 @@
 import type { LexiconProvider, LexiconEntry } from "./lexicon.ts";
 import type { LibraryItem } from "./workspace-model.ts";
 import type { PracticeMode } from "./practice-session.ts";
+import { usableQuestions } from "./dictionary-learning.ts";
 import { meaningChoices, clozeQuestion } from "./practice-session.ts";
 import type { LearningRepository, FrozenQuestion } from "./learning-repository.ts";
 
@@ -61,13 +62,24 @@ export class LearningService {
     if (requested && !entry && !item.personal)
       throw new Error("当前词典找不到原词条；请恢复原词典后继续");
     // 切回 Lite 不丢 Core 个人词的学习经历；缺资源时仍可按已保存词形练习，选义不造题。
-    this.pool ??= Promise.all(DISTRACTORS.map((w) => this.lexicon.lookup(w))).then((es) =>
-      es.filter((e): e is LexiconEntry => !!e),
-    );
-    const options =
-      mode === "meaning-choice" && entry
-        ? meaningChoices(entry, await this.pool, index)
-        : [];
+    const bank =
+      mode === "meaning-choice" && entry && requested === entry.entryId
+        ? usableQuestions(entry.raw?.learning?.practice?.questions, entry.entryId).find(
+            (q) => q.kind === "meaning_choice" || q.kind === "reference_choice",
+          )
+        : undefined;
+    let options: { id: string; text: string; correct: boolean }[] = [];
+    if (bank) {
+      options = bank.choices.map((c) => ({
+        ...c,
+        correct: bank.answer.choice_ids.includes(c.id),
+      }));
+    } else if (entry && mode === "meaning-choice") {
+      this.pool ??= Promise.all(DISTRACTORS.map((w) => this.lexicon.lookup(w))).then(
+        (es) => es.filter((e): e is LexiconEntry => !!e),
+      );
+      options = meaningChoices(entry, await this.pool, index);
+    }
     const example = clozeQuestion(item.word, [
       ...contexts,
       ...(entry?.senses.flatMap((s) => s.examples).map((e) => e.text) || []),
@@ -83,6 +95,19 @@ export class LearningService {
       ignoreCase,
       options: options.map(({ id, text }) => ({ id, text })),
       correctChoiceId: options.find((c) => c.correct)?.id || null,
+      ...(bank && entry
+        ? {
+            bank: {
+              prompt: bank.prompt,
+              explanation: bank.answer.explanation_zh,
+              reference: {
+                questionId: bank.question_id,
+                kind: bank.kind,
+                releaseSha256: entry.source.releaseSha256,
+              },
+            },
+          }
+        : {}),
       sentence: example?.sentence || null,
     });
   }

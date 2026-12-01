@@ -1,6 +1,8 @@
 import { dictionaryCache, type DictionaryState } from "./dictionary-cache.ts";
 import type { Dictionary } from "./types.ts";
 
+import type { BankQuestion, PronunciationHint } from "./dictionary-learning.ts";
+
 export type CoreSense = {
   sense_id: string;
   display_order: number;
@@ -16,7 +18,7 @@ export type CoreSense = {
   source_ref: Record<string, unknown>;
 };
 
-// 0.0.3 词条原样保留在只读 raw 中，个人资料不持有整张公共词卡。
+// 0.0.5 词条原样保留在只读 raw 中，个人资料不持有整张公共词卡。
 export type CoreEntry = {
   schema_version: "leximeet.entry.v2";
   entry_id: string;
@@ -62,7 +64,8 @@ export type CoreEntry = {
       antonyms: unknown[];
       related_words: unknown[];
     };
-    practice: { attested_examples: unknown[]; questions: unknown[] };
+    pronunciation_hint_zh?: PronunciationHint;
+    practice: { attested_examples: unknown[]; questions: BankQuestion[] };
     collections: unknown[];
   };
 };
@@ -113,8 +116,8 @@ export type LexiconEntry = {
   raw: CoreEntry;
   source: {
     id: "leximeet-dictionary";
-    revision: "0.0.3";
-    edition: "lite-text" | "core-text";
+    revision: string;
+    edition?: "lite-text" | "core-text" | "full-text";
     origin: CoreEntry["origin"];
     releaseSha256: string;
   };
@@ -137,7 +140,7 @@ type Asset = { file: string; entries?: number; bytes: number; sha256: string };
 type CoreManifest = {
   schema: "leximeet.browser-text.v3";
   generatorRevision: 3;
-  dictionaryVersion: "0.0.3";
+  dictionaryVersion: "0.0.5";
   entrySchema: "leximeet.entry.v2";
   sourceEdition: "lite-text";
   sourceReleaseSha256: string;
@@ -162,7 +165,7 @@ type FormRow = [
   headword: string,
   entryId: string,
 ];
-const RELEASE_SHA256 = "8c9392ddf92c3bf3b0f471075b55c5042826a08129c4aa1efbbe9cd922926317";
+const RELEASE_SHA256 = "c69eb80f44e8d8b00710cce3ac4de26d3eaf79cd2a2f6c92d63d06cc53402505";
 
 function shardKey(value: string): string {
   return [...value]
@@ -220,7 +223,7 @@ export class CoreLexiconProvider implements LexiconProvider {
       if (
         manifest.schema !== "leximeet.browser-text.v3" ||
         manifest.generatorRevision !== 3 ||
-        manifest.dictionaryVersion !== "0.0.3" ||
+        manifest.dictionaryVersion !== "0.0.5" ||
         manifest.entrySchema !== "leximeet.entry.v2" ||
         manifest.sourceEdition !== "lite-text" ||
         manifest.sourceReleaseSha256 !== RELEASE_SHA256 ||
@@ -378,7 +381,7 @@ export class CoreLexiconProvider implements LexiconProvider {
       raw: entry,
       source: {
         id: "leximeet-dictionary",
-        revision: "0.0.3",
+        revision: "0.0.5",
         edition: (await dictionaryCache.state()).active,
         origin: entry.origin,
         releaseSha256: source.sourceReleaseSha256,
@@ -521,6 +524,9 @@ export function publicDictionary(entry: LexiconEntry | null): Dictionary {
         entryId: entry.entryId,
         meaning: entry.translation || entry.definition,
         phonetic: entry.phonetic,
+        ...(entry.raw?.learning?.pronunciation_hint_zh?.text
+          ? { pronunciationHint: entry.raw.learning.pronunciation_hint_zh.text }
+          : {}),
         possiblePos: entry.possiblePos,
         source: "leximeet-dictionary",
         version: entry.source.revision,

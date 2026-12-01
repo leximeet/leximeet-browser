@@ -13,7 +13,7 @@ import {
   practiceSettings,
   graduateCurrent,
 } from "./ui-helpers";
-test("0.0.3 Lite Text 真实目录、逐义词卡、关联和明暗设置", async ({
+test("0.0.5 Lite Text 真实目录、逐义词卡、关联和明暗设置", async ({
   extension,
 }, info) => {
   const page = await workspace(extension);
@@ -224,4 +224,35 @@ test("真实侧栏重复采集语境、正文恢复与刷新后事实保留", as
   } finally {
     await server.close();
   }
+});
+
+test("词典 0.0.5 真题与近似读音：词卡自测不计分、练习中心作答计分", async ({
+  extension,
+}, info) => {
+  const page = await workspace(extension);
+  await addWord(page, "cancel");
+  const hint = page.locator('[aria-label="汉字近似读音"]').first();
+  await expect(hint).toContainText("坎·瑟尔");
+  await expect(hint.locator("strong")).toHaveText("坎");
+  const quiz = page.locator("details.dictionary-quiz").first();
+  await quiz.locator("summary").click();
+  await expect(quiz.getByRole("status")).toHaveCount(0);
+  await quiz.getByRole("button", { name: "C · 取消；使作废" }).click();
+  await expect(quiz.getByRole("status")).toContainText("答对了");
+  await page.screenshot({ path: info.outputPath("browser-bank-light.png") });
+  await quiz.getByRole("button", { name: "下一题" }).click();
+  await expect(quiz.getByRole("status")).toHaveCount(0);
+  await expect(quiz).toContainText("语境填空");
+  await navigate(page, "练习中心");
+  await page.getByLabel("练习范围", { exact: true }).selectOption("library");
+  await page
+    .getByRole("button", { name: "看词选义", exact: true })
+    .or(page.getByRole("tab", { name: "看词选义", exact: true }))
+    .first()
+    .click();
+  await expect(
+    page.getByText("「cancel」的哪一项释义正确？", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /取消；使作废/ }).click();
+  await expect(page.getByText(/在本词条中，cancel 表示/)).toBeVisible();
 });

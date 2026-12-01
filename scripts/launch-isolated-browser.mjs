@@ -63,9 +63,9 @@ export async function startIsolatedBrowser({
   );
   if (
     dictionary.schema !== "leximeet.browser-text.v3" ||
-    dictionary.dictionaryVersion !== "0.0.3" ||
+    dictionary.dictionaryVersion !== "0.0.5" ||
     dictionary.sourceReleaseSha256 !==
-      "8c9392ddf92c3bf3b0f471075b55c5042826a08129c4aa1efbbe9cd922926317" ||
+      "c69eb80f44e8d8b00710cce3ac4de26d3eaf79cd2a2f6c92d63d06cc53402505" ||
     dictionary.entryCount !== 26417 ||
     dictionary.audioCount !== 0 ||
     dictionary.catalogCount !== 23 ||

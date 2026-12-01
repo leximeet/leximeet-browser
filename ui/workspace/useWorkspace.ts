@@ -192,7 +192,7 @@ export function createWorkspace(
             id: same ? plan.value!.id : crypto.randomUUID(),
             sourceKind,
             sourceId,
-            sourceVersion: "0.0.3",
+            sourceVersion: "0.0.5",
             dailyNew,
             dailyReview,
             startedOn: same

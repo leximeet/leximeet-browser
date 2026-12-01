@@ -592,6 +592,8 @@ export function mountReader(
       heading.append(speakButton);
     }
     const phonetic = add("phonetic", "");
+    const readingHint = add("phonetic", "");
+    readingHint.hidden = true;
     const meaning = add("meaning", "正在读取释义…");
     meaning.setAttribute("aria-busy", "true");
     add("sentence", item.sentence);
@@ -663,6 +665,8 @@ export function mountReader(
       if (!current()) return;
       const lines = publicCardLines(value, item.surface, item.sentence);
       phonetic.textContent = lines.phonetic;
+      readingHint.textContent = "近似读音 " + lines.pronunciationHint;
+      readingHint.hidden = !lines.pronunciationHint;
       meaning.textContent = lines.meaning;
       meaning.removeAttribute("aria-busy");
       note.textContent = lines.notice;

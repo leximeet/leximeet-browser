@@ -142,19 +142,21 @@ test("真实双进程重启和撤权：临时断线不退回独立库，原配�
       .poll(() => connection(lab.workspace))
       .toMatchObject({ mode: "desktop", status: "reconnecting" });
     expect(independentFacts(await facts(lab.workspace))).toEqual(original);
+    // 移开管理页，免得其心跳或侧栏读词提前恢复业务会话。只从桌面观察真实的业务连接。
+    const managerUrl = lab.workspace.url();
+    await lab.workspace.goto("about:blank");
     await lab.restartDesktop();
     expect(lab.evidence.processes.desktop.at(-1)).not.toBe(firstDesktopPid);
-    // 业务恢复通过用户再次操作阅读入口触发真实 ResumeSession，不新建连接邀请。
-    const panel = await lab.openPanel();
-    await panel.getByRole("button", { name: "分析本页", exact: true }).click();
-    await expect
-      .poll(() => connection(lab.workspace))
-      .toMatchObject({ mode: "desktop", status: "connected" });
     await prepareDesktopSettings(lab);
     const desktop = lab.desktopPage!;
     await expect(desktop.locator(".connection-device .connection-online")).toHaveText(
       "连接成功",
+      { timeout: 45000 },
     );
+    await lab.workspace.goto(managerUrl);
+    await expect
+      .poll(() => connection(lab.workspace))
+      .toMatchObject({ mode: "desktop", status: "connected" });
     await desktop.getByRole("button", { name: "撤销授权", exact: true }).click();
     await desktop.getByRole("button", { name: "确认撤销", exact: true }).click();
     await expect
@@ -172,6 +174,7 @@ test("真实双进程重启和撤权：临时断线不退回独立库，原配�
       realDesktopRestart: true,
       noSilentFallback: true,
       resumeWithoutPairingAgain: true,
+      resumeBeforeBrowserInteraction: true,
       revokedStillFrozen: true,
       explicitIndependentRestore: true,
     };

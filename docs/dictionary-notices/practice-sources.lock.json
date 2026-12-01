@@ -1,0 +1,20 @@
+{
+  "schema_version": "leximeet.practice-sources.v1",
+  "base_version": "0.0.4",
+  "base_manifest_sha256": "e173920d923a844a9bb9b5dfa60c4132662990b4d7449f40a1d61194c44e0190",
+  "editorial_asset": "editorial/practice-cloze.jsonl",
+  "editorial_sha256": "d6e8a1b46c8dc28ff1164cd1cca9583c4605b13f8ba00f65d55e3088067d2aa0",
+  "question_sources": [
+    "leximeet:practice-rules-v1",
+    "leximeet:practice-editorial-v1"
+  ],
+  "dictionary_fields": [
+    "senses.short_gloss",
+    "senses.learner_explanation_zh",
+    "senses.examples",
+    "ecdict.zh_fallback",
+    "ecdict.en_fallback",
+    "ecdict.source_fields.exchange",
+    "forms"
+  ]
+}

@@ -1169,7 +1169,8 @@ onUnmounted(() => {
       </h2>
       <template v-if="mode === 'meaning-choice'"
         ><p v-if="loading" class="v3-muted">正在准备释义…</p>
-        <div v-else-if="choices.length >= 2" class="v3-meaning-choices">
+        <p v-if="question?.bank" class="v3-practice-prompt">{{ question.bank.prompt }}</p>
+        <div v-if="!loading && choices.length >= 2" class="v3-meaning-choices">
           <button
             v-for="(choice, i) in choices"
             :key="choice.id"
@@ -1200,7 +1201,12 @@ onUnmounted(() => {
             /></span>
           </button>
         </div>
-        <p v-else class="v3-muted">本词缺少短释义选项，可以切换临摹或默写。</p>
+        <p v-else-if="!loading" class="v3-muted">
+          本词缺少短释义选项，可以切换临摹或默写。
+        </p>
+        <p v-if="question?.bank && turn?.phase === 'answered'" role="status">
+          {{ question.bank.explanation }}
+        </p>
         <div class="v3-practice-bottom">
           <button
             class="v3-secondary"

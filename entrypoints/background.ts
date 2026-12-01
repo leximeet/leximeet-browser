@@ -1,3 +1,4 @@
+import { supportedPlanVersion } from "../lib/local-model.ts";
 import { prepareSafeCapture, type CapturePolicy } from "../lib/capture-policy.ts";
 import { browser } from "wxt/browser";
 import { DesktopConnection, IndexedConnectionStore } from "../lib/desktop-connection.ts";
@@ -248,7 +249,7 @@ export default defineBackground(() => {
     pinned: async () => (await browser.action.getUserSettings()).isOnToolbar,
     planReady: async () => {
       const plan = await localLibrary.plan();
-      return !!plan && plan.sourceVersion === "0.0.3" && !plan.paused;
+      return !!plan && supportedPlanVersion(plan.sourceVersion) && !plan.paused;
     },
     finish: async () => {
       const prefs =
@@ -317,7 +318,7 @@ export default defineBackground(() => {
   function learningTarget() {
     return (targetIndex ??= (async () => {
       const plan = await localLibrary.plan();
-      if (!plan || plan.sourceVersion !== "0.0.3" || plan.paused)
+      if (!plan || !supportedPlanVersion(plan.sourceVersion) || plan.paused)
         return new Set<string>();
       const members =
         plan.sourceKind === "dictionary"
@@ -1895,6 +1896,7 @@ export default defineBackground(() => {
     createClient: () => connection.createControlClient(),
     query: (client, invitationId) => connection.queryControl(client, invitationId),
     connection: () => connection.view(),
+    resumePaired: () => connection.reconnect(),
     changed: () => {
       void browser.runtime
         .sendMessage({ channel: "leximeet-connection-changed" })

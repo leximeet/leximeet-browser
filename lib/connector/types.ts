@@ -161,6 +161,8 @@ export type PageResult<T> = {
   revision: string;
 };
 export type PublicEntryResult = {
+  releaseSha256?: string;
+  edition?: "core-text" | "full-text";
   release: string;
   entry: Record<string, unknown>;
 };

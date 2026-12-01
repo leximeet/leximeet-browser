@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PronunciationHint from "./PronunciationHint.vue";
+import DictionaryQuiz from "./DictionaryQuiz.vue";
 import { onUnmounted, ref, watch } from "vue";
 import { call } from "./api.ts";
 import type { DesktopCard } from "../lib/desktop-reading.ts";
@@ -177,6 +179,7 @@ onUnmounted(() => {
         <p v-if="card.entry?.phonetic" class="desktop-card-phonetic">
           /{{ card.entry.phonetic }}/
         </p>
+        <PronunciationHint :hint="card.entry?.raw?.learning?.pronunciation_hint_zh" />
         <p v-if="card.entry?.translation" class="desktop-card-summary">
           {{ card.entry.translation }}
         </p>
@@ -189,6 +192,11 @@ onUnmounted(() => {
           <h3>我的笔记</h3>
           <p>{{ card.summary.personal.note }}</p>
         </section>
+        <DictionaryQuiz
+          v-if="card.entry?.raw"
+          :entry-id="card.entry?.raw.entry_id"
+          :questions="card.entry?.raw.learning?.practice?.questions"
+        />
         <details v-if="card.entry?.senses.length" class="desktop-card-section">
           <summary>逐义释义</summary>
           <div

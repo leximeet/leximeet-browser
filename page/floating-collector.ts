@@ -88,6 +88,7 @@ export function createFloatingCollector(
     if (dictionary) {
       const lines = publicCardLines(dictionary, item.surface, item.sentence);
       if (lines.phonetic) add("phonetic", lines.phonetic);
+      if (lines.pronunciationHint) add("phonetic", "近似读音 " + lines.pronunciationHint);
       add("meaning", lines.meaning);
       add("sentence", lines.sentence);
     } else add("meaning", "正在查词…");

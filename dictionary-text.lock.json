@@ -1,10 +1,10 @@
 {
   "schema": "leximeet.browser-text-lock.v1",
-  "dictionaryVersion": "0.0.3",
-  "releaseSha256": "8c9392ddf92c3bf3b0f471075b55c5042826a08129c4aa1efbbe9cd922926317",
+  "dictionaryVersion": "0.0.5",
+  "releaseSha256": "c69eb80f44e8d8b00710cce3ac4de26d3eaf79cd2a2f6c92d63d06cc53402505",
   "entryCount": 26417,
   "coreEntryCount": 117902,
   "audioCount": 0,
   "catalogCount": 23,
-  "releaseBaseUrl": "https://github.com/leximeet/leximeet-dictionary/releases/download/v0.0.3/"
+  "releaseBaseUrl": "https://github.com/leximeet/leximeet-dictionary/releases/download/v0.0.5/"
 }

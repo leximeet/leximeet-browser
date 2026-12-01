@@ -19,7 +19,7 @@ const root = resolve(import.meta.dirname, "..");
 const lock = JSON.parse(await readFile(join(root, "dictionary-text.lock.json")));
 let source = resolve(
   process.env.LEXIMEET_DICTIONARY_RELEASE_DIR ||
-    join(root, "../../leximeet-dictionary/dist/v0.0.3"),
+    join(root, "../../leximeet-dictionary/dist/v0.0.5"),
 );
 const output = join(root, "public/dictionaries/core");
 // 词典数据清单使用独立文件名，避免商店将它识别成第二个扩展安装清单。
@@ -39,11 +39,11 @@ try {
 }
 const releaseBytes = await readFile(join(source, "release.json")).catch(() => {
   throw new Error(
-    "请先取得 Dictionary v0.0.3 的 lite-text 发布资产，并用 LEXIMEET_DICTIONARY_RELEASE_DIR 指向解压目录；详见 docs/开发指南.md。",
+    "请先取得 Dictionary v0.0.5 的 lite-text 发布资产，并用 LEXIMEET_DICTIONARY_RELEASE_DIR 指向解压目录；详见 docs/开发指南.md。",
   );
 });
 if (sha(releaseBytes) !== lock.releaseSha256)
-  throw new Error("release.json 与锁定的 0.0.3 正式发布清单不符");
+  throw new Error("release.json 与锁定的 0.0.5 正式发布清单不符");
 const release = JSON.parse(releaseBytes);
 if (
   release.schema_version !== "leximeet.release.v3" ||
@@ -246,7 +246,7 @@ try {
   const manifest = {
     schema: "leximeet.browser-text.v3",
     generatorRevision,
-    dictionaryVersion: "0.0.3",
+    dictionaryVersion: "0.0.5",
     entrySchema: "leximeet.entry.v2",
     sourceEdition: "lite-text",
     sourceReleaseSha256: lock.releaseSha256,

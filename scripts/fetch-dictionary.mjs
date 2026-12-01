@@ -12,7 +12,7 @@ const hash = (b) => createHash("sha256").update(b).digest("hex");
 export async function fetchDictionary(
   directory = resolve(
     process.env.LEXIMEET_DICTIONARY_RELEASE_DIR ||
-      join(root, ".dictionary-release/v0.0.3"),
+      join(root, ".dictionary-release/v0.0.5"),
   ),
   withCore = false,
 ) {
@@ -61,7 +61,7 @@ export async function fetchDictionary(
     release = JSON.parse(raw);
   if (
     release.schema_version !== "leximeet.release.v3" ||
-    release.dictionary_version !== "0.0.3"
+    release.dictionary_version !== "0.0.5"
   )
     throw new Error("发布合同不符");
   const names = [
@@ -75,7 +75,7 @@ export async function fetchDictionary(
     if (b.length !== release.assets[name].bytes) throw new Error(`资产长度不符：${name}`);
   }
   console.log(
-    `Dictionary 0.0.3 Lite Text ${withCore ? "及 Core 增量 " : ""}已逐文件校验：${directory}（复用 ${reused} / 下载 ${downloaded}）`,
+    `Dictionary 0.0.5 Lite Text ${withCore ? "及 Core 增量 " : ""}已逐文件校验：${directory}（复用 ${reused} / 下载 ${downloaded}）`,
   );
   return directory;
 }

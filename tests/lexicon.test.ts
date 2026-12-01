@@ -29,7 +29,7 @@ test("核心词包离线读取完整逐义词卡、IPA、来源，文字包不�
   const entry = await dictionary.lookup("Resilient");
   assert.equal(entry?.normalized, "resilient");
   assert.equal(entry?.source.id, "leximeet-dictionary");
-  assert.equal(entry?.source.revision, "0.0.3");
+  assert.equal(entry?.source.revision, "0.0.5");
   assert.equal(entry?.raw.schema_version, "leximeet.entry.v2");
   assert.equal(entry?.translation.includes("resilient 是"), false);
   assert.ok(entry?.translation.includes("有韧性的"));
@@ -245,4 +245,56 @@ test("全部 23 份明文学习目录均保留顺序、中文释义和原始词�
     );
     assert.ok(members.every((member, index) => member.position === index + 1));
   }
+});
+
+test("0.0.5 发布词条用于真实离线判答，重复提交只保留一条带来源的个人记录", async () => {
+  const { LearningService } = await import("../lib/learning-service.ts");
+  const { LocalLibrary } = await import("../lib/local-database.ts");
+  const { usableQuestions } = await import("../lib/dictionary-learning.ts");
+  const dictionary = new CoreLexiconProvider("local://core/", fetchLocal);
+  const entry = await dictionary.lookup("cancel");
+  assert.ok(entry);
+  assert.equal(entry.raw.learning?.pronunciation_hint_zh?.text, "坎·瑟尔");
+  const questions = usableQuestions(
+    entry.raw.learning?.practice?.questions,
+    entry.entryId,
+  );
+  assert.equal(questions.length, 3);
+  assert.deepEqual(usableQuestions(undefined, entry.entryId), []);
+  assert.deepEqual(usableQuestions(questions, "other"), []);
+  const library = new LocalLibrary("dictionary-learning-" + crypto.randomUUID());
+  const service = new LearningService(library.learning, dictionary);
+  const member = {
+    key: entry.entryId,
+    entryId: entry.entryId,
+    word: "cancel",
+    meaning: "取消",
+    position: 0,
+    matchMethod: "entry",
+    senseIds: [],
+    personal: null,
+    inTarget: true,
+    collected: false,
+    encounterCount: 0,
+    dueAt: null,
+    status: "new" as const,
+  };
+  const frozen = await service.prepare("demo", member, "meaning-choice", false);
+  assert.equal(frozen.bank?.prompt, questions[0]!.prompt);
+  const input = {
+    submissionId: crypto.randomUUID(),
+    attemptId: frozen.attemptId,
+    choiceId: "C",
+  };
+  assert.equal((await library.learning.submit(input)).delta, 1);
+  await library.learning.submit(input);
+  await assert.rejects(library.learning.submit({ ...input, choiceId: "B" }));
+  const facts = await library.practice();
+  assert.equal(facts.length, 1);
+  assert.deepEqual(facts[0]!.learning?.evidence?.dictionaryQuestion, {
+    questionId: entry.entryId + ":meaning_choice",
+    kind: "meaning_choice",
+    releaseSha256: entry.source.releaseSha256,
+    selectedChoiceId: "C",
+  });
 });

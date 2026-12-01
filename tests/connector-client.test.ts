@@ -154,10 +154,10 @@ function code(expected: string, unknown?: boolean) {
     (unknown === undefined || error.resultUnknown === unknown);
 }
 
-test("冻结 Schema 通过全部 126 个官方正反样例，拒绝旧方法和分数伪造", () => {
+test("冻结 Schema 通过全部 129 个官方正反样例，拒绝旧方法和分数伪造", () => {
   for (const item of fixtures)
     assert.equal(validFrame(item.schema as any, item.value), item.valid, item.name);
-  assert.equal(fixtures.length, 126);
+  assert.equal(fixtures.length, 129);
   assert.equal(validValue("Timestamp", "2026-02-30T00:00:00.000Z", "reading"), false);
   assert.equal(validValue("Day", "2026-02-30", "reading"), false);
 });

@@ -104,13 +104,17 @@ export function parseBallPosition(value: unknown): BallPosition | undefined {
 }
 
 export function publicCardLines(
-  lookup: { phonetic?: string; meaning?: string } | null | undefined,
+  lookup:
+    | { phonetic?: string; meaning?: string; pronunciationHint?: string }
+    | null
+    | undefined,
   surface: string,
   sentence: string,
 ) {
   return {
     word: surface,
     phonetic: lookup?.phonetic || "",
+    pronunciationHint: lookup?.pronunciationHint || "",
     meaning: lookup?.meaning || "公共词典暂无释义",
     sentence,
     notice: "词遇核心词典 · 私人遇见记录请在侧栏查看",

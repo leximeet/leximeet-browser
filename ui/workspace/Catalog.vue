@@ -232,7 +232,7 @@ onUnmounted(stopUpgrade);
         <div>
           <strong>{{ i === 0 ? "Lite Text" : "Core Text" }}</strong
           ><small
-            >0.0.3 · {{ i === 0 ? "26,417 词 · 内置" : "117,902 词 · 增量升级" }} ·
+            >0.0.5 · {{ i === 0 ? "26,417 词 · 内置" : "117,902 词 · 增量升级" }} ·
             文字版</small
           >
         </div>
@@ -262,7 +262,7 @@ onUnmounted(stopUpgrade);
         <button class="v3-secondary" @click="emit('target', 'active-dictionary')">
           将当前词典设为学习目标</button
         ><a
-          href="https://github.com/leximeet/leximeet-dictionary/releases/tag/v0.0.3"
+          href="https://github.com/leximeet/leximeet-dictionary/releases/tag/v0.0.5"
           target="_blank"
           rel="noreferrer"
           >版本与来源 ↗</a
@@ -309,7 +309,11 @@ onUnmounted(stopUpgrade);
       </footer></Dialog
     >
     <Dialog v-if="confirmCore" title="升级 Core Text" @close="confirmCore = false"
-      ><p>增加 91,485 词，下载约 50.8 MB 文字增量；校验成功后切换，个人资料保留。</p>
+      ><p>
+        增加 {{ CORE_DELTA.count.toLocaleString("zh-CN") }} 词，下载约
+        {{ (CORE_DELTA.bytes / 1_000_000).toFixed(1) }} MB
+        文字增量；校验成功后切换，个人资料保留。
+      </p>
       <p v-if="upgrading" role="status">
         {{
           progress?.phase === "checking"

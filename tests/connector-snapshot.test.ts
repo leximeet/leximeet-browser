@@ -21,7 +21,7 @@ test("构建合同同时核验17份规范、配置摘要和20份冻结消费文�
   const verified = verifyConnectorSnapshot(source);
   assert.equal(verified.manifest.files.length, 17);
   assert.equal(verified.snapshot.files.length, 20);
-  assert.equal(verified.contract.packageVersion, "1.0.0");
+  assert.equal(verified.contract.packageVersion, "1.1.0");
 });
 
 test("仅改本地文件哈希不能绕过规范配置身份", () => {

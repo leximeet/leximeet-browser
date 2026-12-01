@@ -73,6 +73,10 @@ function setup(notification: "enabled" | "denied" | "unavailable" = "enabled") {
       calls.push("notify");
       return notification;
     },
+    async resumePaired() {
+      calls.push("resume");
+      connection.status = "connected";
+    },
     async showConfirmation() {
       calls.push("popup");
     },
@@ -198,4 +202,18 @@ test("IndexedDiscoveryStore 真实事务只存安全通知元数据", async () =
     };
   await first.save(value);
   assert.deepEqual(await new IndexedDiscoveryStore().load(), value);
+});
+
+test("原桌面恢复后自动续业务会话，独立与待确认断开不触发", async () => {
+  const s = setup();
+  s.control({ connectionState: "connected" });
+  await s.discovery.poll();
+  s.connection({ mode: "desktop", status: "reconnecting", disconnectUnconfirmed: true });
+  await s.discovery.poll();
+  assert.ok(!s.calls.includes("resume"));
+  s.connection({ disconnectUnconfirmed: false });
+  await s.discovery.poll();
+  await s.discovery.poll();
+  assert.equal(s.calls.filter((x) => x === "resume").length, 1);
+  assert.ok(!s.calls.includes("confirm"));
 });

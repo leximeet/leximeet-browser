@@ -128,7 +128,7 @@ export class DesktopReading {
       try {
         const publicEntry = await client.getPublicEntry(selected);
         this.remaining(client, ticket, resolved.deadline, summaryDeadline);
-        entry = projectDesktopEntry(publicEntry.entry as CoreEntry);
+        entry = projectDesktopEntry(publicEntry.entry as CoreEntry, publicEntry);
       } catch (error) {
         if (
           !(error instanceof LmcpError) ||
@@ -159,6 +159,9 @@ export class DesktopReading {
           word: entry.word,
           meaning: entry.translation,
           phonetic: entry.phonetic,
+          ...(entry.raw?.learning?.pronunciation_hint_zh?.text
+            ? { pronunciationHint: entry.raw.learning.pronunciation_hint_zh.text }
+            : {}),
           possiblePos: entry.possiblePos,
           source: "leximeet-dictionary",
           version: entry.source.revision,
@@ -249,7 +252,13 @@ export class DesktopReading {
   }
 }
 // 公共词卡只转换展示字段；私人释义、记分、词本始终由 Desktop 响应提供。
-export function projectDesktopEntry(raw: CoreEntry): LexiconEntry {
+export function projectDesktopEntry(
+  raw: CoreEntry,
+  source: Pick<
+    import("./connector/types.ts").PublicEntryResult,
+    "release" | "edition" | "releaseSha256"
+  >,
+): LexiconEntry {
   const senses = [...raw.senses].sort((a, b) => a.display_order - b.display_order);
   const translations = senses.map((s) => s.short_gloss).filter(Boolean);
   return {
@@ -273,10 +282,10 @@ export function projectDesktopEntry(raw: CoreEntry): LexiconEntry {
     raw,
     source: {
       id: "leximeet-dictionary",
-      revision: "0.0.3",
-      edition: "core-text",
+      revision: source.release,
+      edition: source.edition,
       origin: raw.origin,
-      releaseSha256: "",
+      releaseSha256: source.releaseSha256 ?? "",
     },
   };
 }

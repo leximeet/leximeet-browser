@@ -43,6 +43,7 @@ export type Dictionary = {
   word: string;
   meaning: string;
   phonetic: string;
+  pronunciationHint?: string;
   possiblePos: string[];
   source: "ECDICT" | "leximeet-dictionary";
   version: string;

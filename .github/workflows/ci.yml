@@ -19,7 +19,7 @@ jobs:
     steps:
       - name: 设置本轮临时公开词包和报告目录
         run: |
-          printf 'LEXIMEET_DICTIONARY_RELEASE_DIR=%s/leximeet-dictionary-v0.0.3\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+          printf 'LEXIMEET_DICTIONARY_RELEASE_DIR=%s/leximeet-dictionary-v0.0.5\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
           printf 'LEXIMEET_TEST_OUTPUT=%s/browser-standalone\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       # fork PR在一次性runner执行，不继承生产secret，不用pull_request_target。
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -45,14 +45,14 @@ jobs:
         id: dictionary-cache
         with:
           path: ${{ env.LEXIMEET_DICTIONARY_RELEASE_DIR }}
-          key: dictionary-v0.0.3-text-${{ hashFiles('dictionary-text.lock.json') }}
+          key: dictionary-v0.0.5-text-${{ hashFiles('dictionary-text.lock.json') }}
       - name: 获取并核验固定Lite与Core公开词包
         run: npm run fetch:dictionary -- --with-core
       - uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
         if: steps.dictionary-cache.outputs.cache-hit != 'true'
         with:
           path: ${{ env.LEXIMEET_DICTIONARY_RELEASE_DIR }}
-          key: dictionary-v0.0.3-text-${{ hashFiles('dictionary-text.lock.json') }}
+          key: dictionary-v0.0.5-text-${{ hashFiles('dictionary-text.lock.json') }}
       - run: npx playwright install chromium
       - name: 格式、文档、合同、类型与完整单元
         run: npm run format:check && npm run docs:check && npm run verify:connector && npm run typecheck && npm test
@@ -93,11 +93,11 @@ jobs:
     name: 验收正式标签与固定 Desktop/Core 的真实连接
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
     needs: browser
-    # 这组固定提交已在真实连接 CI 验收通过；升级 Desktop 时同时核验其 Core gitlink。
+    # 正式标签按这组提交重新运行真实连接验收，Desktop 的 Core gitlink 必须匹配。
     uses: ./.github/workflows/connected.yml
     with:
-      desktop_ref: 204dc05d6c17143afd080066bfcb31f9a31006cc
-      core_ref: d1bbb7777ff164e861a4a65f654a990afaf0939f
+      desktop_ref: aecbbe8d1c7834a9e471bcebbb6d50f98a260585
+      core_ref: 488b374567821386075ccb74f86457bc9b8ff72e
 
   release:
     name: Publish tested Chrome and Edge packages

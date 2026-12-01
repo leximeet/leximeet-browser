@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PronunciationHint from "../PronunciationHint.vue";
+import DictionaryQuiz from "../DictionaryQuiz.vue";
 import { computed, ref, watch } from "vue";
 import { useWorkspace } from "./useWorkspace.ts";
 import Icon from "../Icon.vue";
@@ -121,6 +123,10 @@ function collectionName(value: unknown) {
     <p v-if="visible.has('pronunciations')" class="v3-card-pronunciation">
       {{ entry?.phonetic || "暂无 IPA 音标" }}
     </p>
+    <PronunciationHint
+      v-if="visible.has('pronunciations') && !hideMeaning"
+      :hint="entry?.raw?.learning?.pronunciation_hint_zh"
+    />
     <p v-if="audioState.phase === 'error'" role="status" class="v3-muted">
       {{ audioState.message }}
     </p>
@@ -186,6 +192,11 @@ function collectionName(value: unknown) {
         </button>
       </nav>
       <div class="v3-card-scroll">
+        <DictionaryQuiz
+          v-if="tab === 'meaning' && entry?.raw"
+          :entry-id="entry.raw.entry_id"
+          :questions="entry.raw.learning?.practice?.questions"
+        />
         <template v-if="tab === 'context' && visible.has('contexts')"
           ><p v-if="!contexts.length" class="v3-muted">尚未保存阅读语境</p>
           <section v-for="event in contexts" :key="event.id" class="v3-context">

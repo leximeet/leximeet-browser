@@ -24,6 +24,7 @@ export type LearningEvent = {
   origin: "practice";
   evidence: {
     expected: string;
+    dictionaryQuestion?: import("./dictionary-learning.ts").QuestionReference;
     answer?: string;
     choiceId?: string;
     options?: { id: string; text: string }[];

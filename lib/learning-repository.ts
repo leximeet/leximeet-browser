@@ -54,6 +54,11 @@ export type LearningState = {
   sequence: number;
 };
 export type FrozenQuestion = {
+  bank?: {
+    prompt: string;
+    explanation: string;
+    reference: import("./dictionary-learning.ts").QuestionReference;
+  };
   attemptId: string;
   wordId: string | null;
   entryId: string | null;
@@ -281,6 +286,14 @@ export class LearningRepository {
             : normal(input.answer!) === normal(question.word)));
       const evidence = {
         expected: normal(question.word),
+        ...(question.bank
+          ? {
+              dictionaryQuestion: {
+                ...question.bank.reference,
+                ...(signal === "answer" ? { selectedChoiceId: input.choiceId! } : {}),
+              },
+            }
+          : {}),
         ...(signal === "answer"
           ? question.mode === "meaning-choice"
             ? { choiceId: input.choiceId!, options: question.options }

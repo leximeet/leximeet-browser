@@ -1,0 +1,11 @@
+{
+  "schema_version": "leximeet.pronunciation-sources.v1",
+  "base_version": "0.0.3",
+  "base_manifest_sha256": "8c9392ddf92c3bf3b0f471075b55c5042826a08129c4aa1efbbe9cd922926317",
+  "fallback_asset": "sources/pronunciation-phones-v0.0.4.jsonl.gz",
+  "fallback_sha256": "bac380c8f767be1d8c49564a8ec79518d9ea75fcadd7d7b996b5268f4099dd28",
+  "fallback_engine": "eSpeak NG 1.52.0",
+  "fallback_voice": "en-us",
+  "editorial_asset": "editorial/pronunciation-zh.jsonl",
+  "editorial_sha256": "49bf646b15ad1d5a83621744e37c491bb49da7d9a5557e8af69c3f8591006d2d"
+}

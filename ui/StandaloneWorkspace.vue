@@ -227,7 +227,8 @@ onUnmounted(() => {
         <header class="mg-titlebar">
           <span>词遇 LexiMeet</span
           ><small
-            >{{ dictionary?.active === "core-text" ? "Core Text" : "Lite Text" }} 0.0.3
+            >{{ dictionary?.active === "core-text" ? "Core Text" : "Lite Text" }}
+            {{ dictionary?.version }}
             <span class="v3-version">v{{ applicationVersion }}</span></small
           >
         </header>

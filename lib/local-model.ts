@@ -51,7 +51,7 @@ export type StudyPlan = {
   id: string;
   sourceKind: "catalog" | "dictionary";
   sourceId: string;
-  sourceVersion: "0.0.3";
+  sourceVersion: "0.0.3" | "0.0.4" | "0.0.5";
   dailyNew: number;
   dailyReview: number;
   startedOn: string;
@@ -59,6 +59,10 @@ export type StudyPlan = {
   savedAt: string;
   paused: boolean;
 };
+// 已发布的词书沿用稳定 ID，计划保留创建时的词包版本。
+export function supportedPlanVersion(version: unknown): boolean {
+  return version === "0.0.3" || version === "0.0.4" || version === "0.0.5";
+}
 export function validPlanTimeZone(value: string): boolean {
   if (!value || value.length > 80) return false;
   try {

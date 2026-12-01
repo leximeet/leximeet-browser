@@ -14,7 +14,10 @@ const { contract } = verifyConnectorSnapshot(
 );
 export const CONNECTOR_VERSION = contract.packageVersion;
 export const CONNECTOR_DIGEST = contract.contractDigest;
-export const defaultDesktopRoot = path.resolve(browserRoot, "../../leximeet-desktop");
+export const defaultDesktopRoot = path.resolve(
+  process.env.LEXIMEET_TEST_DESKTOP_ROOT ||
+    path.join(browserRoot, "../../leximeet-desktop"),
+);
 
 // 独占副本按每个文件验证；不改 manifest、公开 key 或生产权限。
 export function treeHashes(directory, prefix = "") {
@@ -147,7 +150,7 @@ export function checkConnectedEnvironment({
     declaration.contractVersion !== CONNECTOR_VERSION ||
     declaration.contractDigest !== CONNECTOR_DIGEST
   )
-    throw new Error("Browser 的 LMCP 版本或摘要不是当前1.0.0");
+    throw new Error("Browser 的 LMCP 版本或摘要与当前协议快照不一致");
   const desktopRequire = createRequire(path.join(desktopRoot, "package.json"));
   const executable = desktopRequire("electron");
   for (const file of [

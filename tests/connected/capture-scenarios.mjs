@@ -182,7 +182,7 @@ function assertRow(row, lab, expect) {
     );
   if (row.wordRef.kind === "dictionary") {
     expect(row.wordRef).toMatchObject({
-      release: "0.0.3",
+      release: "0.0.5",
       entrySchema: "leximeet.entry.v2",
     });
     expect(row.wordRef.entryId).toMatch(/^[a-f0-9-]{36}$/);

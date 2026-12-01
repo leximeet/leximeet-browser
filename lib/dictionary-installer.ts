@@ -14,7 +14,7 @@ export async function installCoreText(
   cache: DictionaryCache = dictionaryCache,
 ) {
   if (file.size !== CORE_DELTA.bytes)
-    throw new Error("请选择 0.0.3 的 entries-core-delta.jsonl.zst（50,843,911 字节）");
+    throw new Error("请选择 0.0.5 的 entries-core-delta.jsonl.zst（58,203,554 字节）");
   progress({ phase: "checking", count: 0, total: CORE_DELTA.count });
   const compressed = new Uint8Array(await file.arrayBuffer());
   const digest = await crypto.subtle.digest("SHA-256", compressed);

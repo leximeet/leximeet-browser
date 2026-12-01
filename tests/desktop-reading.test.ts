@@ -345,7 +345,9 @@ test("未协商可选词本能力时不调用缺失方法", async () => {
 test("Desktop 公共词卡投影只展示词典字段，不改私人事实", () => {
   const raw = entry(),
     before = copy(raw),
-    projected = projectDesktopEntry(raw);
+    projected = projectDesktopEntry(raw, { release: "0.0.4", edition: "full-text" });
+  assert.equal(projected.source.revision, "0.0.4");
+  assert.equal(projected.source.edition, "full-text");
   assert.equal(projected.entryId, raw.entry_id);
   assert.equal(projected.word, raw.headword);
   assert.equal(projected.audio, null);

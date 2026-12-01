@@ -294,6 +294,18 @@ test("真实连接遇见按词归并：Node重复/The大小写一行，同句重
           .map((x) => x.toLowerCase())
           .sort(),
       ).toEqual(["node", "system", "the"]);
+      await panel
+        .locator(".lm-row")
+        .filter({ hasText: /system/i })
+        .first()
+        .click();
+      const publicCard = panel.locator("details.dictionary-quiz").first();
+      await expect(panel.locator('[aria-label="汉字近似读音"]').first()).toBeVisible();
+      await publicCard.locator("summary").click();
+      await publicCard.locator(".quiz-options button").first().click();
+      await expect(publicCard.getByRole("status")).toBeVisible();
+      await panel.screenshot({ path: info.outputPath("connected-dictionary-005.png") });
+      await publicCard.locator("summary").click();
       await panel.screenshot({
         path: info.outputPath("connected-word-list-deduplicated.png"),
       });

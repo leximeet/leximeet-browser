@@ -25,7 +25,7 @@ async function publicCache(page: import("@playwright/test").Page) {
           .objectStore("entries")
           .index("lookup")
           .getAll([
-            "0.0.3/core-text/8c9392ddf92c3bf3b0f471075b55c5042826a08129c4aa1efbbe9cd922926317",
+            "0.0.5/core-text/c69eb80f44e8d8b00710cce3ac4de26d3eaf79cd2a2f6c92d63d06cc53402505",
             "abandoning",
           ]),
       ),
@@ -61,7 +61,7 @@ test("正式 91,485 词 Core 增量：取消、半包重开、幂等重试与切
   info.setTimeout(180000);
   const delta = resolve(
     process.env.LEXIMEET_DICTIONARY_RELEASE_DIR ||
-      "../../leximeet-dictionary/dist/v0.0.3",
+      "../../leximeet-dictionary/dist/v0.0.5",
     "entries-core-delta.jsonl.zst",
   );
   let page: Page = await workspace(extension);
@@ -197,7 +197,7 @@ test("正式 91,485 词 Core 增量：取消、半包重开、幂等重试与切
   await info.attach("core-text-native", {
     body: Buffer.from(
       JSON.stringify({
-        rawDeltaBytes: 50843911,
+        rawDeltaBytes: 58203554,
         stagedEntries: 91485,
         totalEntries: 117902,
         corruptedHashRejectedBeforeStaging: true,

@@ -1,6 +1,6 @@
 # 数据来源、许可与权利通知
 
-仓库代码采用 [GPL-3.0](LICENSE)。词包汇集不同来源，使用方应保留随包的 `DATA-LICENSE.md`、`notice-*` 许可声明和音频清单中的逐文件署名。
+仓库代码采用 [AGPL-3.0-only](LICENSE)。词包汇集不同来源，使用方应保留随包的 `DATA-LICENSE.md`、`notice-*` 许可声明和音频清单中的逐文件署名。
 
 | 数据 | 来源与适用说明 |
 | --- | --- |
@@ -8,6 +8,7 @@
 | 高频功能词补充 | [Wiktionary / Kaikki / Wiktextract](https://kaikki.org/dictionary/rawdata.html)；按 CC BY-SA 4.0 署名。固定的 34 个逐词文件哈希和定位见 `sources/function-words.jsonl`。 |
 | 中文及缺词回退 | [ECDICT](https://github.com/skywind3000/ECDICT) 与贡献者；保留随包 `notice-ECDICT-LICENSE.txt` 和来源说明。 |
 | 概念与音素 | Open English WordNet / Princeton WordNet、CMUdict；保留随包对应的 `notice-*` 许可声明。 |
+| 汉字近似读音 | 常用词的分节、变读和跟读提示由词遇整理。其余词卡将原词卡的 IPA、CMUdict 音素、ECDICT 旧式音标转写为普通话近似读法。缺读音的词使用 eSpeak NG 1.52.0 的英文文本音素。来源记录在 `learning.pronunciation_hint_zh.source` 和随包 `pronunciation-sources.lock.json` 中。取自原词典的读音保留相应的来源与许可。 |
 | 词书归属与顺序 | [qwerty-learner](https://github.com/RealKai42/qwerty-learner) 固定版本的词头、词书顺序、补充译文和原始音标；保留来源锁和 `notice-QWERTY-LEARNER-LICENSE.md`。 |
 | AI 学习文章 | [DictionaryByGPT4](https://github.com/Ceelog/DictionaryByGPT4) 固定版本的学习文章候选；保留来源、审核状态和 `notice-DICTIONARYBYGPT4-LICENSE.md`，不作为基础释义。 |
 | 真人离线录音 | [Wikimedia Commons](https://commons.wikimedia.org/)；436 条固定录音的原文件快照在 `sources/commons-audio-v0.0.1.tar.gz`；作者、许可链接、来源页和 SHA-256 在 `audio.lock.json` 与发布物 `audio-sources.json`，按逐文件许可署名。 |

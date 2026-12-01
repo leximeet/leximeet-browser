@@ -15,7 +15,7 @@ jobs:
     steps:
       - name: 设置本轮临时公开词包和报告目录
         run: |
-          printf 'LEXIMEET_DICTIONARY_RELEASE_DIR=%s/leximeet-dictionary-v0.0.3\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+          printf 'LEXIMEET_DICTIONARY_RELEASE_DIR=%s/leximeet-dictionary-v0.0.5\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
           printf 'LEXIMEET_TEST_OUTPUT=%s/browser-replacement\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -45,6 +45,9 @@ jobs:
         working-directory: previous
       - run: npm run build
         working-directory: previous
+        # 旧包按自己锁定的版本构建，两个候选的词典缓存各自独立。
+        env:
+          LEXIMEET_DICTIONARY_RELEASE_DIR: ${{ runner.temp }}/leximeet-dictionary-previous
       - run: npm run build && npm run verify:manifest
         working-directory: current
       - run: npx playwright install chromium

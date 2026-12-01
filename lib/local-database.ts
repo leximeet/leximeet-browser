@@ -22,6 +22,7 @@ import {
   normalizedWord,
   validPlanDay,
   validPlanTimeZone,
+  supportedPlanVersion,
   validateCapture,
   type BookMeta,
   type CaptureInput,
@@ -117,7 +118,7 @@ function validStudyPlan(value: unknown): value is StudyPlan {
     typeof plan.sourceId === "string" &&
     !!plan.sourceId &&
     ["catalog", "dictionary"].includes(plan.sourceKind) &&
-    plan.sourceVersion === "0.0.3" &&
+    supportedPlanVersion(plan.sourceVersion) &&
     Number.isInteger(plan.dailyNew) &&
     plan.dailyNew >= 1 &&
     plan.dailyNew <= 50 &&
