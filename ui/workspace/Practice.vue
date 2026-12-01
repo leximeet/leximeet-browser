@@ -358,13 +358,21 @@ function record(
           delta: receipt.delta,
           effective: receipt.effective,
         };
-        if (
-          props.active &&
-          generation === submittedGeneration &&
-          cueKey(session.value) === submittedCue &&
-          receipt.event.correct
-        )
-          acknowledgedCue = { key: submittedCue, deadline: performance.now() + 1000 };
+        if (completed && receipt.event.correct) {
+          // Vue 先更新分数，下一帧再开始停留；等待绘制不阻塞保存或离开页面。
+          requestAnimationFrame(() => {
+            if (
+              disposed ||
+              !props.active ||
+              generation !== submittedGeneration ||
+              session.value?.id !== activeSession.id ||
+              cueKey(session.value) !== submittedCue
+            )
+              return;
+            acknowledgedCue = { key: submittedCue, deadline: performance.now() + 1000 };
+            schedule();
+          });
+        }
       }
     } catch (e) {
       if (disposed) return;
@@ -701,7 +709,7 @@ function schedule() {
   const phase = turn.value?.phase;
   const choiceComplete =
     mode.value === "meaning-choice" && phase === "answered" && turn.value?.correct;
-  // 一秒从写事务确认开始；打开弹窗/离开会永久取消此题旧计时，不在返回时重建。
+  // 一秒从已确认分数的显示帧开始；打开弹窗/离开会永久取消此题旧计时，不在返回时重建。
   // 中间重复仅短暂反馈，错字重写不是自动进入下一题。
   const writtenComplete = spellingComplete.value;
   const completed = choiceComplete || writtenComplete;
@@ -720,6 +728,7 @@ function schedule() {
     const scopeId = session.value.id,
       index = session.value.index,
       modeId = session.value.mode;
+    const deadline = completed ? acknowledgedCue!.deadline : 0;
     timer = setTimeout(
       () => {
         if (
@@ -734,6 +743,7 @@ function schedule() {
           retry.value
         )
           return;
+        if (completed && performance.now() < deadline) return schedule();
         if (choiceComplete || (writtenComplete && session.value.preferences.autoNext))
           advance(true);
         else session.value = settleSpelling(session.value);
@@ -742,7 +752,7 @@ function schedule() {
       phase === "error"
         ? 300
         : completed
-          ? Math.max(0, acknowledgedCue!.deadline - performance.now())
+          ? Math.max(0, Math.ceil(deadline - performance.now()))
           : 650,
     );
   }

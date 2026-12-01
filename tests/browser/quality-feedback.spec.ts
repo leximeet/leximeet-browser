@@ -7,7 +7,7 @@ import {
   addWord,
   mutePractice,
   facts,
-  pickWord,
+  wordPoint,
   frozenChoice,
 } from "./ui-helpers";
 
@@ -331,7 +331,17 @@ test("原生遇见侧栏同词归并但保留真实所选位置；采集不同�
     expect(names.map((x) => x.toLowerCase()).sort()).toEqual(["node", "system", "the"]);
     expect((await facts(manager)).encounters).toHaveLength(0);
     await panel.getByRole("button", { name: "采集", exact: true }).click();
-    await pickWord(reading, "Node", 0);
+    // 侧栏和正文分别更新；正文显示采集光标并识别目标词后，再点击一次。
+    async function pickNode(position: number) {
+      await expect(reading.locator("body > p").nth(position)).toHaveCSS("cursor", "grab");
+      const point = await wordPoint(reading, "Node", position);
+      await reading.mouse.move(point.x, point.y);
+      const lens = reading.locator("leximeet-page-ui .pick-lens");
+      await expect(lens).toBeVisible();
+      await expect(lens).toHaveText("Node");
+      await reading.mouse.click(point.x, point.y);
+    }
+    await pickNode(0);
     await panel.getByRole("button", { name: "加入单词本", exact: true }).click();
     await expect.poll(async () => (await facts(manager)).encounters.length).toBe(1);
     for (const [position, count] of [
@@ -339,7 +349,7 @@ test("原生遇见侧栏同词归并但保留真实所选位置；采集不同�
       [2, 2],
     ] as const) {
       await panel.getByRole("button", { name: "开始采集", exact: true }).click();
-      await pickWord(reading, "Node", position);
+      await pickNode(position);
       await expect(panel.locator(".lm-row")).toHaveCount(1);
       await panel.getByRole("button", { name: "加入单词本", exact: true }).click();
       await expect(
