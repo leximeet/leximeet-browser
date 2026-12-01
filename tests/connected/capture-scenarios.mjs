@@ -1,5 +1,6 @@
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { isPublicDesktop110 } from "../../scripts/lib/lab-desktop-contract.mjs";
 
 // 两条真实驱动共用业务断言：不导入 Playwright，不替换产品 API。
 function readDatabase(lab, read) {
@@ -168,11 +169,7 @@ async function dragWord(lab, locator, expect, surface) {
 }
 export function expectedDesktopDictionary(lab) {
   // 只有正式 Desktop 1.1.0 及其固定 Core 使用旧词包；候选仍须逐项验证 0.0.5。
-  const revisions = lab.evidence?.sourceRevisions;
-  return revisions?.desktop?.sha === "ce3b042ec7ccbed124cda53cb1addf7eef8ed342" &&
-    revisions?.core?.sha === "36f13f947021301c8fe6889a9245c15a7281a294"
-    ? "0.0.3"
-    : "0.0.5";
+  return isPublicDesktop110(lab.evidence?.sourceRevisions) ? "0.0.3" : "0.0.5";
 }
 
 function assertRow(row, lab, expect) {

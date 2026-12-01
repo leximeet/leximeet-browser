@@ -6,6 +6,7 @@ import { createRequire } from "node:module";
 import { spawn, spawnSync } from "node:child_process";
 
 import { verifyConnectorSnapshot } from "./connector-snapshot.mjs";
+import { expectedDesktopContract } from "./lab-desktop-contract.mjs";
 
 export const browserRoot = path.resolve(import.meta.dirname, "../..");
 // 与构建声明使用同一已校验冻结合同，协议更新后不保留第二份过时摘要。
@@ -152,6 +153,23 @@ export function checkConnectedEnvironment({
   )
     throw new Error("Browser 的 LMCP 版本或摘要与当前协议快照不一致");
   const desktopRequire = createRequire(path.join(desktopRoot, "package.json"));
+  const sourceRevisions = {
+    browser: sourceRevision(browserRoot),
+    desktop: sourceRevision(desktopRoot),
+    core: sourceRevision(path.join(desktopRoot, "core-java")),
+  };
+  const desktopContract = desktopRequire(
+    "./scripts/lmcp/verify-contract.cjs",
+  ).verifyContract();
+  const expected = expectedDesktopContract(
+    { version: CONNECTOR_VERSION, digest: CONNECTOR_DIGEST },
+    sourceRevisions,
+  );
+  if (
+    desktopContract.version !== expected.version ||
+    desktopContract.digest !== expected.digest
+  )
+    throw new Error("Desktop 的 LMCP 快照与本轮固定来源不符");
   const executable = desktopRequire("electron");
   for (const file of [
     executable,
@@ -167,6 +185,8 @@ export function checkConnectedEnvironment({
     executable,
     browserVersion: manifest.version,
     desktopVersion: read(path.join(desktopRoot, "package.json")).version,
+    sourceRevisions,
+    desktopContract,
     contractVersion: CONNECTOR_VERSION,
     contractDigest: CONNECTOR_DIGEST,
     platform: `${process.platform}-${process.arch}`,
