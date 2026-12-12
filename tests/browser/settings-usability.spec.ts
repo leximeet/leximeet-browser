@@ -150,7 +150,7 @@ test("完整与自定义先确认字段、取消不改设置，词卡无 JSON �
   }
 });
 
-test("真实采集语境按字段隐藏，当前页不空白且重开及恢复不改变事实", async ({
+test("语境隐藏、重开和恢复不改变事实，从已保存的原句练习并返回来源", async ({
   extension,
 }) => {
   const manager = await workspace(extension);
@@ -220,6 +220,31 @@ test("真实采集语境按字段隐藏，当前页不空白且重开及恢复�
     await contextTab.click();
     await expect(card.locator("blockquote")).toHaveText(sentence);
     await unchanged();
+    const practice = manager.getByRole("dialog", { name: "原句填空" });
+    const start = card.getByRole("button", { name: "用这句练习", exact: true });
+    await start.click();
+    await expect(practice.locator("blockquote")).toHaveText(
+      sentence.replace("resilient", "_____"),
+    );
+    await practice.getByRole("button", { name: "取消", exact: true }).click();
+    await unchanged();
+    await start.click();
+    await practice.getByRole("textbox", { name: "练习答案" }).fill("resilient");
+    await practice.getByRole("button", { name: "确认答案" }).click();
+    await expect(practice.getByRole("status")).toContainText("答对了");
+    await expect(practice.locator("blockquote")).toHaveText(sentence);
+    const opened = extension.context.waitForEvent("page");
+    await practice.getByRole("link", { name: /返回来源/ }).click();
+    const original = await opened;
+    await expect(original.locator("p")).toHaveText(sentence);
+    await original.close();
+    await practice.getByRole("button", { name: "回到词卡" }).click();
+    await manager.reload();
+    await card.getByRole("button", { name: "记录", exact: true }).click();
+    await expect(card).toContainText("语境填空");
+    const result = await facts(manager);
+    expect(result.practice).toHaveLength(before.practice.length + 1);
+    expect(result.encounters).toEqual(before.encounters);
   } finally {
     await server.close();
   }

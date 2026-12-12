@@ -1,3 +1,4 @@
+import { LEVELS } from "./card-profile.ts";
 import { learningDay } from "./learning.ts";
 import { validAudioTemplate } from "./pronunciation.ts";
 import type { CatalogMember } from "./lexicon.ts";
@@ -31,6 +32,7 @@ export const CARD_FIELDS = [
   "articles",
   "lexical",
   "collections",
+  "quiz",
   "personal",
   "sources",
   "raw",
@@ -60,7 +62,7 @@ export const defaultWorkspacePreferences = (): WorkspacePreferences => ({
   schema: "leximeet.workspace/1",
   card: {
     level: "moderate",
-    sections: ["pronunciations", "senses", "examples", "contexts", "personal"],
+    sections: [...LEVELS.moderate],
   },
   pronunciation: { provider: "youdao", accent: "us", rate: 1, customUrl: "" },
   practice: {

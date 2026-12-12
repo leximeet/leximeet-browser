@@ -312,6 +312,12 @@ test("真实连接遇见按词归并：Node重复/The大小写一行，同句重
         await publicCard.locator(".quiz-options button").first().click();
         await expect(publicCard.getByRole("status")).toBeVisible();
         await panel.screenshot({ path: info.outputPath("connected-dictionary-005.png") });
+        const connected = panel.getByRole("article", { name: "桌面词卡" });
+        await expect(connected.locator(".lm-sense").first()).toBeVisible();
+        await expect(connected.locator(".card-credits")).toHaveCount(1);
+        await expect(connected.getByRole("button", { name: "用这句练习" })).toHaveCount(
+          0,
+        );
         await publicCard.locator("summary").click();
       }
       await panel.screenshot({

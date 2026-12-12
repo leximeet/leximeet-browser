@@ -309,14 +309,15 @@ onUnmounted(() => {
       <div class="v3-setting-row">
         <strong>词卡内容</strong
         ><select
-          :value="preferences.card.level"
+          :value="
+            preferences.card.level === 'detailed' ? 'complete' : preferences.card.level
+          "
           aria-label="词卡密度"
           :disabled="ctx.busy.value"
           @change="onCardChange"
         >
-          <option value="minimal">极简</option>
+          <option value="minimal">简约</option>
           <option value="moderate">适中</option>
-          <option value="detailed">详细</option>
           <option value="complete">完整</option>
           <option value="custom">自定义</option>
         </select>

@@ -5,16 +5,21 @@ import { computed, ref, watch } from "vue";
 import { useWorkspace } from "./useWorkspace.ts";
 import Icon from "../Icon.vue";
 import CardSettings from "./CardSettings.vue";
-import ReadableText from "../ReadableText.vue";
+import EncounterPractice from "./EncounterPractice.vue";
+import { encounterQuestion, sourceUrl } from "../../lib/encounter-practice.ts";
+import DictionaryEntry from "../DictionaryEntry.vue";
+import CardSources from "../CardSources.vue";
+import CardPronunciation from "../CardPronunciation.vue";
 import type { LexiconEntry } from "../../lib/lexicon.ts";
 import type { LibraryItem } from "../../lib/workspace-model.ts";
 import { PRACTICE_LABELS } from "../../lib/practice-session.ts";
-import { readableCardSections, lexicalText } from "../../lib/word-card-content.ts";
+import { readableCardSections } from "../../lib/word-card-content.ts";
 const props = defineProps<{
   item?: LibraryItem | null;
   word?: string;
   hideMeaning?: boolean;
   compact?: boolean;
+  allowContextPractice?: boolean;
 }>();
 const ctx = useWorkspace();
 const { preferences, encounters, reviews, audioState } = ctx;
@@ -25,15 +30,39 @@ const entry = ref<LexiconEntry | null>(null),
   configure = ref(false),
   expanded = ref(false);
 let generation = 0;
-const visible = computed(() => new Set(readableCardSections(preferences.value.card)));
-// 隐藏当前语境字段时回到释义；只切换展示，不删除已保存的阅读事实。
-watch(
-  () => visible.value.has("contexts"),
-  (show) => {
-    if (!show && tab.value === "context") tab.value = "meaning";
-  },
-  { flush: "sync" },
-);
+const fields = computed(() => readableCardSections(preferences.value.card));
+const visible = computed(() => new Set(fields.value));
+const minimal = computed(() => preferences.value.card.level === "minimal");
+const showRecords = computed(() => !minimal.value);
+const tabs = computed(() => [
+  { key: "meaning", label: "释义" },
+  ...(visible.value.has("contexts")
+    ? [
+        {
+          key: "context",
+          label: "语境" + (contexts.value.length ? " " + contexts.value.length : ""),
+        },
+      ]
+    : []),
+  ...(showRecords.value ? [{ key: "records", label: "记录" }] : []),
+]);
+function moveTab(event: KeyboardEvent) {
+  const buttons = Array.from(
+    (event.currentTarget as HTMLElement).querySelectorAll("button"),
+  );
+  const index = buttons.indexOf(event.target as HTMLButtonElement);
+  const target = {
+    ArrowLeft: index - 1,
+    ArrowRight: index + 1,
+    Home: 0,
+    End: buttons.length - 1,
+  }[event.key];
+  if (target === undefined || index < 0) return;
+  event.preventDefault();
+  const next = (target + buttons.length) % buttons.length;
+  buttons[next]?.focus();
+  tab.value = tabs.value[next]?.key || "meaning";
+}
 const cardItem = computed(
   () =>
     props.item ||
@@ -45,17 +74,16 @@ const contexts = computed(() =>
     (e) => e.wordId === cardItem.value?.personal?.id && !e.undoneAt,
   ),
 );
-const senses = computed(
-  () =>
-    entry.value?.senses.slice(
-      0,
-      preferences.value.card.level === "minimal"
-        ? 1
-        : preferences.value.card.level === "moderate"
-          ? 3
-          : undefined,
-    ) || [],
+const practiceId = ref("");
+const practiceEvent = computed(() =>
+  contexts.value.find((e) => e.id === practiceId.value),
 );
+watch(practiceEvent, (value) => {
+  if (!value) practiceId.value = "";
+});
+watch(tabs, (list) => {
+  if (!list.some((item) => item.key === tab.value)) tab.value = "meaning";
+});
 const meaning = computed(
   () => entry.value?.translation || props.item?.meaning || "本词暂无释义",
 );
@@ -63,6 +91,7 @@ watch(
   () => props.word || props.item?.word,
   async (word) => {
     const current = ++generation;
+    expanded.value = false;
     entry.value = null;
     loading.value = true;
     error.value = "";
@@ -80,12 +109,6 @@ watch(
 function openSettings() {
   configure.value = true;
 }
-const lexicalLabels: Record<string, string> = {
-  phrases: "常用短语",
-  synonyms: "近义词",
-  antonyms: "反义词",
-  related_words: "相关词",
-};
 function collectionName(value: unknown) {
   const id = (value as { catalog_id?: string })?.catalog_id;
   return ctx.catalogs.value.find((catalog) => catalog.id === id)?.title || "";
@@ -93,17 +116,6 @@ function collectionName(value: unknown) {
 </script>
 <template>
   <article class="v3-word-card" :class="{ compact }" aria-label="单词词卡">
-    <div class="v3-card-heading">
-      <small>词条资料</small
-      ><button
-        type="button"
-        title="词卡显示设置"
-        aria-label="词卡显示设置"
-        @click="openSettings"
-      >
-        <Icon name="adjustments-horizontal" />
-      </button>
-    </div>
     <header>
       <h2>{{ word || cardItem?.word }}</h2>
       <button
@@ -119,10 +131,25 @@ function collectionName(value: unknown) {
       >
         <Icon name="volume" />
       </button>
+      <button
+        type="button"
+        class="card-config"
+        title="词卡显示设置"
+        aria-label="词卡显示设置"
+        @click="openSettings"
+      >
+        <Icon name="adjustments-horizontal" />
+      </button>
     </header>
-    <p v-if="visible.has('pronunciations')" class="v3-card-pronunciation">
-      {{ entry?.phonetic || "暂无 IPA 音标" }}
-    </p>
+    <CardPronunciation
+      v-if="visible.has('pronunciations') && !hideMeaning && entry"
+      class="v3-card-pronunciation"
+      :entry="entry.raw"
+      @play="
+        (accent) =>
+          entry && ctx.audio.play(entry.word, { ...preferences.pronunciation, accent })
+      "
+    />
     <PronunciationHint
       v-if="visible.has('pronunciations') && !hideMeaning"
       :hint="entry?.raw?.learning?.pronunciation_hint_zh"
@@ -131,8 +158,19 @@ function collectionName(value: unknown) {
       {{ audioState.message }}
     </p>
     <p v-if="error" role="alert">{{ error }}</p>
-    <p v-if="!hideMeaning" class="v3-card-summary">{{ meaning }}</p>
-    <div v-if="cardItem" class="v3-card-origin">
+    <p
+      v-if="
+        !hideMeaning &&
+        (!minimal ||
+          !entry?.senses.length ||
+          entry.raw.editorial?.display_zh ||
+          (compact && !expanded))
+      "
+      class="v3-card-summary"
+    >
+      {{ meaning }}
+    </p>
+    <div v-if="cardItem && !minimal" class="v3-card-origin">
       <span v-if="cardItem.inTarget">学习目标</span
       ><span v-if="cardItem.collected">手动采集</span
       ><span v-if="contexts.length">遇见 {{ contexts.length }}</span
@@ -169,34 +207,24 @@ function collectionName(value: unknown) {
       {{ expanded ? "收起详情" : "更多词卡信息" }}
     </button>
     <div v-if="!hideMeaning && (!compact || expanded)" class="v3-card-details">
-      <nav class="v3-tabs" aria-label="词卡内容">
+      <nav
+        v-if="tabs.length > 1"
+        class="v3-tabs"
+        aria-label="词卡内容"
+        @keydown="moveTab"
+      >
         <button
-          v-if="visible.has('contexts')"
-          :class="{ active: tab === 'context' }"
-          :aria-pressed="tab === 'context'"
-          @click="tab = 'context'"
+          v-for="item in tabs"
+          :key="item.key"
+          type="button"
+          :class="{ active: tab === item.key }"
+          :aria-pressed="tab === item.key"
+          @click="tab = item.key"
         >
-          语境 {{ contexts.length || "" }}</button
-        ><button
-          :class="{ active: tab === 'meaning' }"
-          :aria-pressed="tab === 'meaning'"
-          @click="tab = 'meaning'"
-        >
-          释义</button
-        ><button
-          :class="{ active: tab === 'records' }"
-          :aria-pressed="tab === 'records'"
-          @click="tab = 'records'"
-        >
-          记录
+          {{ item.label }}
         </button>
       </nav>
-      <div class="v3-card-scroll">
-        <DictionaryQuiz
-          v-if="tab === 'meaning' && entry?.raw"
-          :entry-id="entry.raw.entry_id"
-          :questions="entry.raw.learning?.practice?.questions"
-        />
+      <div class="v3-card-scroll" :key="(entry?.entryId || '') + tab">
         <template v-if="tab === 'context' && visible.has('contexts')"
           ><p v-if="!contexts.length" class="v3-muted">尚未保存阅读语境</p>
           <section v-for="event in contexts" :key="event.id" class="v3-context">
@@ -206,11 +234,43 @@ function collectionName(value: unknown) {
             >
             <blockquote>{{ event.savedExcerpt }}</blockquote>
             <p v-if="event.annotation.note">{{ event.annotation.note }}</p>
-            <a :href="event.source.url" target="_blank" rel="noreferrer">返回来源 ↗</a>
+            <div class="context-actions">
+              <button
+                v-if="allowContextPractice && encounterQuestion(cardItem, event)"
+                type="button"
+                class="v3-secondary"
+                @click="practiceId = event.id"
+              >
+                用这句练习
+              </button>
+              <a
+                v-if="sourceUrl(event.source.url)"
+                :href="sourceUrl(event.source.url)"
+                target="_blank"
+                rel="noreferrer noopener"
+                >返回来源 ↗</a
+              >
+            </div>
           </section></template
         >
-        <template v-else-if="tab === 'records'"
-          ><p
+        <template v-else-if="tab === 'records'">
+          <section v-if="visible.has('personal') && cardItem?.personal">
+            <h3>个人笔记</h3>
+            <p>{{ cardItem.personal.note || "尚未添加笔记" }}</p>
+            <small v-if="cardItem.personal.notebookIds.length"
+              >单词本：{{
+                ctx.notebooks.value
+                  .filter(
+                    (book) =>
+                      !book.deletedAt &&
+                      cardItem?.personal?.notebookIds.includes(book.id),
+                  )
+                  .map((book) => book.name)
+                  .join(" · ")
+              }}</small
+            >
+          </section>
+          <p
             v-for="p in ctx.attempts.value.filter(
               (p) => p.wordId === cardItem?.personal?.id && p.learning,
             )"
@@ -253,170 +313,117 @@ function collectionName(value: unknown) {
             尚未留下学习评价
           </p></template
         >
-        <template v-else-if="entry"
-          ><section v-if="visible.has('senses')">
-            <h3>逐义释义</h3>
-            <div
-              v-for="sense in senses"
-              :key="sense.sense_id"
-              class="lm-sense v3-card-sense"
-            >
-              <p>
-                <em>{{ sense.pos }}</em>
-                <strong>{{
-                  sense.short_gloss || sense.english_gloss || sense.learner_explanation_zh
-                }}</strong>
-              </p>
-              <ReadableText
-                v-if="visible.has('explanations') && sense.learner_explanation_zh"
-                :text="sense.learner_explanation_zh"
-              />
-              <ReadableText
-                v-if="visible.has('explanations') && sense.english_gloss"
-                :text="sense.english_gloss"
-              />
-              <div v-if="visible.has('usage')">
-                <ReadableText v-if="sense.usage_note_zh" :text="sense.usage_note_zh" />
-                <small>{{
-                  [...sense.labels, ...sense.topics].map((x) => x.code).join(" · ")
-                }}</small>
-              </div>
-              <small v-if="visible.has('sources')"
-                >义项来源：{{ sense.source_ref.source }}</small
-              >
-            </div>
-            <p v-if="!senses.length">
-              {{ entry.raw.ecdict.zh_fallback || "暂无逐义数据" }}
-            </p>
-            <details v-if="entry.senses.length > senses.length">
-              <summary>展开全部 {{ entry.senses.length }} 个义项</summary>
-              <p v-for="s in entry.senses.slice(senses.length)" :key="s.sense_id">
-                {{ s.pos }} ·
-                {{ s.short_gloss || s.learner_explanation_zh || s.english_gloss }}
-              </p>
-            </details>
-          </section>
-          <section v-if="visible.has('examples')">
-            <h3>词典例句</h3>
-            <div
-              v-for="(example, i) in senses
-                .flatMap((s) => s.examples)
-                .slice(0, preferences.card.level === 'moderate' ? 3 : undefined)"
-              :key="i"
-              class="v3-context"
-            >
-              <blockquote>{{ example.text }}</blockquote>
-              <p>{{ example.translation }}</p>
-              <small>{{ example.source }}</small>
-            </div>
-            <p v-if="!senses.some((s) => s.examples.length)" class="v3-muted">
-              本词暂无例句
-            </p>
-          </section>
-          <section
-            v-if="visible.has('pronunciations') && preferences.card.level !== 'moderate'"
-          >
-            <h3>候选音标</h3>
-            <p v-for="(p, i) in entry.raw.pronunciations" :key="i">
-              {{ p.notation }} · {{ p.region || "地区未标注" }} · {{ p.text }}
-              <small>{{ p.pos }} {{ p.source }}</small>
-            </p>
-            <small v-if="entry.raw.ecdict.legacy_phonetic"
-              >ECDICT 旧音标：{{ entry.raw.ecdict.legacy_phonetic }}</small
-            >
-          </section>
-          <section v-if="visible.has('forms')">
-            <h3>词形变化</h3>
-            <p v-for="(f, i) in entry.raw.forms" :key="i">
-              {{ f.text }}
-              <small>{{ f.tags.join(" · ") }} · {{ f.source }}</small>
-            </p>
-            <p v-if="!entry.raw.forms.length">本词暂无</p>
-          </section>
-          <section v-if="visible.has('memory')">
-            <h3>短助记</h3>
-            <p>{{ entry.raw.memory_hook_zh || "本词暂无" }}</p>
-            <template v-if="entry.raw.study_notes_zh.length">
-              <h3>学习提示</h3>
-              <ReadableText
-                v-for="(note, i) in entry.raw.study_notes_zh"
-                :key="i"
-                :text="note"
-              />
-            </template>
-          </section>
-          <section v-if="visible.has('articles')">
-            <h3>助记文章</h3>
-            <div
-              v-for="(m, i) in entry.raw.learning?.mnemonics.filter(
-                (m) => m.kind !== 'memory-hook',
-              ) || []"
-              :key="i"
-            >
-              <ReadableText v-if="m.format === 'markdown'" :text="m.content" />
-              <p v-else>{{ m.content }}</p>
-              <small>{{ m.source }} · {{ (m as any).review_status || "未审校" }}</small>
-            </div>
-            <p
-              v-if="!entry.raw.learning?.mnemonics.some((m) => m.kind !== 'memory-hook')"
-            >
-              本词暂无
-            </p>
-          </section>
-          <section v-if="visible.has('lexical')">
-            <h3>词汇关系与短语</h3>
-            <div v-for="(list, key) in entry.raw.learning?.lexical" :key="key">
-              <strong>{{ lexicalLabels[key] || "相关表达" }}</strong>
-              <p v-for="(value, i) in list" :key="i">{{ lexicalText(value) }}</p>
-              <small v-if="!list.length">本词暂无</small>
-            </div>
-          </section>
-          <section v-if="visible.has('collections')">
-            <h3>词书归属与词频</h3>
-            <p
-              v-for="(c, i) in (entry.raw.learning?.collections || []).filter(
-                collectionName,
-              )"
-              :key="i"
-            >
-              {{ collectionName(c) }}
-            </p>
-            <p v-for="(rank, name) in entry.raw.ecdict.frequency_ranks" :key="name">
-              {{ name }} 原始名次：{{ rank }}
-            </p>
-          </section>
-          <section v-if="visible.has('personal') && cardItem?.personal">
-            <h3>个人笔记</h3>
-            <p>{{ cardItem.personal.note || "尚未添加笔记" }}</p>
-            <small v-if="cardItem.personal.notebookIds.length"
-              >单词本：{{
-                ctx.notebooks.value
-                  .filter(
-                    (book) =>
-                      !book.deletedAt &&
-                      cardItem?.personal?.notebookIds.includes(book.id),
-                  )
-                  .map((book) => book.name)
-                  .join(" · ")
-              }}</small
-            >
-          </section>
-          <section v-if="visible.has('sources')">
-            <h3>来源与审核</h3>
-            <p>
-              词遇词典 {{ entry.source.revision }} ·
-              {{ entry.source.edition === "lite-text" ? "轻量文字包" : "核心文字包" }}
-            </p>
-            <small>{{
-              entry.source.origin === "curated" ? "整理词条" : "ECDICT 补充词条"
-            }}</small>
-          </section>
-        </template>
+        <DictionaryEntry
+          v-else-if="entry"
+          :entry="entry.raw"
+          :sections="fields"
+          :minimal="minimal"
+          :catalog-name="collectionName"
+        >
+          <template #quiz
+            ><DictionaryQuiz
+              :entry-id="entry.raw.entry_id"
+              :questions="entry.raw.learning?.practice?.questions"
+          /></template>
+        </DictionaryEntry>
         <p v-else class="v3-muted">
           {{ loading ? "正在读取词条…" : "词典未匹配，可继续保存个人笔记。" }}
         </p>
       </div>
     </div>
+    <CardSources
+      v-if="entry && !hideMeaning"
+      :entry="entry.raw"
+      :edition="
+        entry.source.revision +
+        (entry.source.edition === 'lite-text' ? ' · 轻量' : ' · 核心')
+      "
+    />
+    <EncounterPractice
+      v-if="allowContextPractice && cardItem && practiceEvent && visible.has('contexts')"
+      :key="practiceEvent.id"
+      :item="cardItem"
+      :event="practiceEvent"
+      @close="practiceId = ''"
+    />
     <CardSettings v-if="configure" @close="configure = false" />
   </article>
 </template>
+
+<style scoped>
+.context-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 12px;
+}
+.v3-word-card > header {
+  margin: 0;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.v3-word-card > header h2 {
+  min-width: 0;
+  font:
+    650 1.9rem/1.25 -apple-system,
+    BlinkMacSystemFont,
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.025em;
+  margin: 0;
+}
+.v3-word-card .card-config {
+  margin-left: auto;
+  color: var(--muted);
+  border-radius: 8px;
+  padding: 6px;
+}
+.v3-word-card .card-config:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.v3-word-card .v3-card-summary {
+  font: 500 1rem/1.55 system-ui;
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+.v3-word-card .v3-card-origin {
+  gap: 6px 12px;
+  margin: 8px 0 14px;
+}
+.v3-word-card .v3-card-origin span {
+  font-size: 0.78rem;
+  border: none;
+  padding: 0;
+}
+.v3-word-card .v3-tabs {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  background: color-mix(in srgb, var(--text) 6%, var(--surface));
+  border: 0;
+  border-radius: 10px;
+  flex-wrap: wrap;
+}
+.v3-word-card .v3-tabs button {
+  flex: 1 0 auto;
+  padding: 6px 10px;
+  color: var(--muted);
+  border: 0;
+  margin: 0;
+  line-height: 1.5;
+  font-size: 0.86rem;
+}
+.v3-word-card .v3-tabs button.active {
+  background: var(--surface);
+  color: var(--text);
+  border: 0;
+  box-shadow: 0 1px 3px #0002;
+  border-radius: 8px;
+  font-weight: 600;
+}
+.v3-word-card .v3-card-scroll {
+  overflow-wrap: anywhere;
+}
+</style>
