@@ -162,6 +162,12 @@ watch(
   () => ctx.changeVersion.value,
   () => channel.postMessage({ changed: true }),
 );
+// 窄窗里成功提示会盖住词卡底部。再次保存重新计时，不清除错误或其他页面的消息。
+watch([view, notice, ctx.noticeVersion], ([page, message], _, onCleanup) => {
+  if (page !== "library" || !message) return;
+  const timer = window.setTimeout(() => (notice.value = ""), 3000);
+  onCleanup(() => window.clearTimeout(timer));
+});
 let ownTabId: number | undefined;
 async function prepareManagementTab() {
   const tab = await browser.tabs.getCurrent();
@@ -546,6 +552,7 @@ onUnmounted(() => {
 
 <style scoped>
 .v3-notice-replay {
+  pointer-events: none;
   animation: notice-arrive 240ms ease-out;
 }
 @keyframes notice-arrive {

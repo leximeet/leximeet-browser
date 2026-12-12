@@ -344,7 +344,7 @@ async function saveBulkBooks() {
             <Icon name="pencil" />编辑个人内容
           </button>
         </div>
-        <WordCard v-if="selected" :item="selected" />
+        <WordCard v-if="selected" :item="selected" allow-context-practice />
         <footer v-if="selected" class="v3-actions">
           <button class="v3-secondary" :disabled="busy" @click="recycle([selected!])">
             <Icon name="trash" />移到回收站</button

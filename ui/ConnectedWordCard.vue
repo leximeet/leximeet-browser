@@ -1,18 +1,55 @@
 <script setup lang="ts">
 import PronunciationHint from "./PronunciationHint.vue";
 import DictionaryQuiz from "./DictionaryQuiz.vue";
-import { onUnmounted, ref, watch } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { browser } from "wxt/browser";
+import CardEditor from "./workspace/CardEditor.vue";
+import CardSources from "./CardSources.vue";
+import CardPronunciation from "./CardPronunciation.vue";
+import DictionaryEntry from "./DictionaryEntry.vue";
+import { readableCardSections } from "../lib/word-card-content.ts";
+import { CARD_PROFILE, summary } from "../lib/card-profile.ts";
 import { call } from "./api.ts";
 import type { DesktopCard } from "../lib/desktop-reading.ts";
 import type { WordRef } from "../lib/connector/types.ts";
 import { createPronunciationPlayer, type AudioState } from "../lib/pronunciation.ts";
-import { defaultWorkspacePreferences } from "../lib/workspace-model.ts";
+import {
+  defaultWorkspacePreferences,
+  validWorkspacePreferences,
+  type WorkspacePreferences,
+} from "../lib/workspace-model.ts";
 import Icon from "./Icon.vue";
 const props = defineProps<{ word: string; available: boolean }>();
 const card = ref<DesktopCard | null>(null),
   error = ref(""),
   busy = ref(false);
 const audioState = ref<AudioState>({ phase: "idle" });
+// 连接时只读本机的字段顺序，不打开封存的独立资料库，也不把桌面词条写入偏好。
+const layoutKey = CARD_PROFILE + "/connected";
+const layout = ref(defaultWorkspacePreferences().card);
+const fields = computed(() => readableCardSections(layout.value));
+const configure = ref(false);
+onMounted(async () => {
+  try {
+    const stored = (await browser.storage.local.get(layoutKey))[layoutKey];
+    const prefs = { ...defaultWorkspacePreferences(), card: stored };
+    if (validWorkspacePreferences(prefs)) layout.value = prefs.card;
+  } catch {
+    error.value = "无法读取本机词卡偏好";
+  }
+});
+async function saveCard(next: WorkspacePreferences["card"]) {
+  if (!props.available || busy.value || !card.value?.summary) return;
+  try {
+    await browser.storage.local.set({
+      [layoutKey]: { level: next.level, sections: [...next.sections] },
+    });
+    layout.value = next;
+    configure.value = false;
+  } catch {
+    error.value = "无法保存本机词卡偏好";
+  }
+}
 // 连接词卡用设备默认在线发音
 const pronunciation = defaultWorkspacePreferences().pronunciation;
 const audio = createPronunciationPlayer(
@@ -24,11 +61,11 @@ const audio = createPronunciationPlayer(
   },
   (next) => (audioState.value = next),
 );
-function pronounce() {
+function pronounce(accent: "us" | "uk" = pronunciation.accent) {
   const headword = card.value?.entry?.word;
   if (!props.available || busy.value || !headword) return;
   if (audioState.value.phase === "playing") audio.stop();
-  else void audio.play(headword, pronunciation);
+  else void audio.play(headword, { ...pronunciation, accent });
 }
 let generation = 0;
 let refreshTimer: ReturnType<typeof setTimeout> | undefined;
@@ -146,7 +183,7 @@ onUnmounted(() => {
             :aria-pressed="audioState.phase === 'playing'"
             :data-audio-phase="audioState.phase"
             :disabled="!available || busy || audioState.phase === 'loading'"
-            @click="pronounce"
+            @click="pronounce()"
           >
             <span
               v-if="audioState.phase === 'loading'"
@@ -158,6 +195,14 @@ onUnmounted(() => {
             />
           </button>
           <span>{{ card.summary.learning.score }} / 30 分</span>
+          <button
+            type="button"
+            aria-label="词卡显示设置"
+            :disabled="!available || busy"
+            @click="configure = true"
+          >
+            <Icon name="adjustments-horizontal" />
+          </button>
         </header>
         <p
           v-if="audioState.phase === 'playing'"
@@ -172,42 +217,46 @@ onUnmounted(() => {
           role="status"
         >
           {{ audioState.message
-          }}<button type="button" :disabled="busy || !available" @click="pronounce">
+          }}<button type="button" :disabled="busy || !available" @click="pronounce()">
             重试发音
           </button>
         </p>
-        <p v-if="card.entry?.phonetic" class="desktop-card-phonetic">
-          /{{ card.entry.phonetic }}/
-        </p>
-        <PronunciationHint :hint="card.entry?.raw?.learning?.pronunciation_hint_zh" />
+        <template v-if="card.entry && fields.includes('pronunciations')">
+          <CardPronunciation :entry="card.entry.raw" @play="pronounce" />
+          <PronunciationHint :hint="card.entry.raw?.learning?.pronunciation_hint_zh" />
+        </template>
         <p v-if="card.entry?.translation" class="desktop-card-summary">
-          {{ card.entry.translation }}
+          {{ summary(card.entry.raw, card.entry.translation) }}
         </p>
         <div class="desktop-card-tags">
           <span>{{ statusLabel[card.summary.learning.status] }}</span
           ><span v-if="card.summary.inTarget">学习目标</span
           ><span v-if="card.summary.collected">已采集</span>
         </div>
-        <section v-if="card.summary.personal?.note" class="desktop-card-section">
+        <DictionaryEntry
+          v-if="card.entry?.raw"
+          :entry="card.entry.raw"
+          :sections="fields"
+          :minimal="layout.level === 'minimal'"
+        >
+          <template #quiz
+            ><DictionaryQuiz
+              :entry-id="card.entry.raw.entry_id"
+              :questions="card.entry.raw.learning?.practice?.questions"
+          /></template>
+        </DictionaryEntry>
+        <section
+          v-if="fields.includes('personal') && card.summary.personal?.note"
+          class="desktop-card-section"
+        >
           <h3>我的笔记</h3>
           <p>{{ card.summary.personal.note }}</p>
         </section>
-        <DictionaryQuiz
+        <CardSources
           v-if="card.entry?.raw"
-          :entry-id="card.entry?.raw.entry_id"
-          :questions="card.entry?.raw.learning?.practice?.questions"
+          :entry="card.entry.raw"
+          :edition="card.entry.source.revision"
         />
-        <details v-if="card.entry?.senses.length" class="desktop-card-section">
-          <summary>逐义释义</summary>
-          <div
-            v-for="sense in card.entry.senses"
-            :key="sense.sense_id"
-            class="desktop-card-sense"
-          >
-            <small>{{ sense.pos }}</small>
-            <p>{{ sense.short_gloss || sense.english_gloss }}</p>
-          </div>
-        </details>
       </template>
       <p v-if="card.resourceMessage" class="desktop-card-message" role="status">
         {{ card.resourceMessage }}
@@ -217,6 +266,15 @@ onUnmounted(() => {
       {{ error
       }}<button type="button" :disabled="busy || !available" @click="load">重试</button>
     </p>
+    <CardEditor
+      v-if="configure && available"
+      paired
+      :current="layout"
+      :entry="card?.entry?.raw"
+      :busy="busy || !card?.summary"
+      @save="saveCard"
+      @close="configure = false"
+    />
   </article>
 </template>
 
@@ -227,12 +285,13 @@ onUnmounted(() => {
 }
 header {
   display: flex;
-  align-items: baseline;
+  align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 14px;
 }
 h2 {
-  font: 32px/1.25 var(--reading-font);
+  font: 650 1.9rem/1.25 system-ui;
   overflow-wrap: anywhere;
   margin: 0;
   flex: 1;

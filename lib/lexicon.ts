@@ -1,3 +1,4 @@
+import { summary } from "./card-profile.ts";
 import { dictionaryCache, type DictionaryState } from "./dictionary-cache.ts";
 import type { Dictionary } from "./types.ts";
 
@@ -179,26 +180,6 @@ function hex(value: ArrayBuffer): string {
     .map((byte) => byte.toString(16).padStart(2, "0"))
     .join("");
 }
-function headwordMeaning(entry: CoreEntry): string {
-  const ordered = [...entry.senses].sort((a, b) => a.display_order - b.display_order);
-  const core = ordered.filter((sense) => sense.priority === "lite-text");
-  const brief = [
-    ...new Set(
-      (core.length ? core : ordered).map((sense) => sense.short_gloss).filter(Boolean),
-    ),
-  ]
-    .slice(0, 2)
-    .join("；");
-  return (
-    entry.editorial?.display_zh ||
-    brief ||
-    entry.headword_summary_zh ||
-    ordered[0]?.learner_explanation_zh ||
-    entry.ecdict.zh_fallback ||
-    ""
-  );
-}
-
 // 只读 Lite Text 按需读取明文分片；Core 的已核验增量由独立缓存提供。
 export class CoreLexiconProvider implements LexiconProvider {
   private manifestPromise?: Promise<CoreManifest>;
@@ -371,7 +352,7 @@ export class CoreLexiconProvider implements LexiconProvider {
       entryId: entry.entry_id,
       word: entry.headword,
       normalized: entry.lookup_key,
-      translation: headwordMeaning(entry),
+      translation: summary(entry),
       definition: ordered[0]?.english_gloss || entry.ecdict.en_fallback || "",
       phonetic: ipa,
       possiblePos: [...new Set(ordered.map((item) => item.pos).filter(Boolean))],
