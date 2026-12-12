@@ -108,9 +108,24 @@ test("真实当前格式候选替换：完整退出并替换原包，词本/笔�
       .locator(".v3-table-body")
       .getByRole("button", { name: /^state\s/ })
       .click();
-    await expect(manager.getByRole("article", { name: "单词词卡" })).toContainText(
-      "候选替换前的笔记保持原样",
-    );
+    const card = manager.getByRole("article", { name: "单词词卡" });
+    await card.getByRole("button", { name: "记录", exact: true }).click();
+    await expect(
+      card.getByText("候选替换前的笔记保持原样", { exact: true }),
+    ).toBeVisible();
+
+    // 先比对升级前后的全部事实，再通过新版本的编辑入口验证原词仍可写入。
+    await editWord(manager, "state");
+    const editor = manager.getByRole("dialog", { name: "编辑个人内容" });
+    const updated = "候选替换前的笔记保持原样，升级后继续记";
+    await editor.getByLabel("我的笔记").fill(updated);
+    await editor.getByRole("button", { name: "保存修改", exact: true }).click();
+    await expect(editor).toHaveCount(0);
+    await manager.reload();
+    const saved = await facts(manager);
+    expect(saved.words.find((word: any) => word.id === personal.id)?.note).toBe(updated);
+    expect(saved.practice).toEqual(before.practice);
+    expect(saved.checkpoints).toEqual(before.checkpoints);
     await info.attach("current-format-personal-data", {
       body: Buffer.from(
         JSON.stringify({

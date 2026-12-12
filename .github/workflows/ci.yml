@@ -96,8 +96,8 @@ jobs:
     # 正式标签按这组提交重新运行真实连接验收，Desktop 的 Core gitlink 必须匹配。
     uses: ./.github/workflows/connected.yml
     with:
-      desktop_ref: ac826e0a85e83c1a1b56fbf224240028911e796c
-      core_ref: 3a38f50296a11fdeaa507d5fe5c6a2d9417c218f
+      desktop_ref: 6de6a224d7a0df9f76df5ef8dd1522186cea12b8
+      core_ref: d05f694bfdfce3b8abba6d0c390c3219ebfa03aa
 
   release:
     name: Publish tested Chrome and Edge packages

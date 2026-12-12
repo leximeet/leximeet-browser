@@ -16,6 +16,15 @@ test("真词条的预览和词卡同序，键盘定制重开仍生效，三档�
   };
   await expect(card.locator(".v3-card-summary")).toHaveText("奔跑；跑步");
   await expect(card.locator(".lm-sense").first()).toContainText("n.");
+  const meaning = card.getByRole("button", { name: "释义", exact: true });
+  const context = card.getByRole("button", { name: /^语境/ });
+  await meaning.press("ArrowRight");
+  await expect(context).toBeFocused();
+  await expect(context).toHaveAttribute("aria-pressed", "true");
+  await expect(card.getByText("尚未保存阅读语境")).toBeVisible();
+  await context.press("Home");
+  await expect(meaning).toBeFocused();
+  await expect(meaning).toHaveAttribute("aria-pressed", "true");
   await card.getByRole("button", { name: "展开全部 77 个义项" }).click();
   await expect(card.locator(".lm-sense")).toHaveCount(77);
   await open();
@@ -30,6 +39,11 @@ test("真词条的预览和词卡同序，键盘定制重开仍生效，三档�
   await expect(dialog.locator(".card-preview .phonemes")).toHaveCount(0);
   await page.screenshot({ path: info.outputPath("browser-card-editor.png") });
   await save();
+  const notice = page.locator(".v3-runtime-notice");
+  await expect(notice).toHaveCSS("pointer-events", "none");
+  await card.locator(".card-credits summary").click();
+  await expect(card.getByText(/CC BY-SA 4.0/)).toBeVisible();
+  await expect(notice).toHaveCount(0, { timeout: 6000 });
   expect((await facts(page)).workspace.card.level).toBe("custom");
   await page.reload();
   await navigate(page, "我的词库");
